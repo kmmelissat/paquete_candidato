@@ -1,3 +1,4 @@
+import { ISO_UTC } from '../common/iso-date.js';
 import type { CsvRow } from './csv-rows.js';
 
 export interface ProductToLoad {
@@ -31,7 +32,6 @@ export interface LoadPlan {
 }
 
 const COLUMNS_AFTER_DESCRIPTION = 7; // UpcCode, CategoryCode, SubCategoryCode, DateAdded, UpdatedDate, AddedBy, ModifiedBy
-const ISO_UTC = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/;
 const LOCAL_DATE = /^(\d{2})\/(\d{2})\/(\d{4}) (\d{2}):(\d{2})$/;
 
 /** Fecha ISO 8601 UTC, o dd/MM/yyyy HH:mm (se asume UTC). Devuelve null si no se puede interpretar. */

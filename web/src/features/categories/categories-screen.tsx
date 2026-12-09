@@ -1,10 +1,10 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
+import { Badge } from "@/components/badge";
 import { AppShell } from "@/components/app-shell";
 import { api, ApiError } from "@/lib/api";
-import { useSession } from "@/lib/session";
+import { useRequireSession } from "@/lib/use-require-session";
 
 type CategoryRow = { code: string; subCategories: string[] };
 
@@ -12,21 +12,11 @@ const th = "px-5 py-3 text-left text-[12px] font-semibold text-fg-muted";
 
 /** Consulta de solo lectura de categorías y subcategorías (admin y manager). */
 export function CategoriesScreen() {
-  const { session, ready, signOut } = useSession();
-  const router = useRouter();
+  const { session, ready, endSession } = useRequireSession();
   const [rows, setRows] = useState<CategoryRow[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const token = session?.token;
-
-  const handleSignOut = useCallback(() => {
-    signOut();
-    router.replace("/login");
-  }, [signOut, router]);
-
-  useEffect(() => {
-    if (ready && !session) router.replace("/login");
-  }, [ready, session, router]);
 
   useEffect(() => {
     if (!token) return;
@@ -44,13 +34,13 @@ export function CategoriesScreen() {
       .then((result) => !cancelled && setRows(result))
       .catch((e) => {
         if (cancelled) return;
-        if (e instanceof ApiError && e.status === 401) return handleSignOut();
+        if (e instanceof ApiError && e.status === 401) return endSession();
         setError(e instanceof Error ? e.message : "No se pudieron cargar las categorías.");
       });
     return () => {
       cancelled = true;
     };
-  }, [token, handleSignOut]);
+  }, [token, endSession]);
 
   if (!ready || !session) return <p className="p-8 text-sm text-fg-muted">Cargando…</p>;
 
@@ -65,7 +55,7 @@ export function CategoriesScreen() {
       activeHref="/categories"
       section="Categorías"
       user={{ username: session.username, role: session.role }}
-      onSignOut={handleSignOut}
+      onSignOut={endSession}
       search={search}
       onSearchChange={setSearch}
       searchLabel="Buscar categorías"
@@ -109,11 +99,8 @@ export function CategoriesScreen() {
                   <td className="px-5 py-4">
                     <ul className="flex flex-wrap gap-2">
                       {row.subCategories.map((code) => (
-                        <li
-                          key={code}
-                          className="rounded-full bg-brand-subtle px-2.5 py-1 text-[12px] font-semibold text-brand-on-subtle"
-                        >
-                          {code}
+                        <li key={code}>
+                          <Badge>{code}</Badge>
                         </li>
                       ))}
                     </ul>

@@ -1,8 +1,8 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AppShell } from "@/components/app-shell";
+import { buttonStyles } from "@/components/button-styles";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { PlusIcon, UploadIcon } from "@/components/icons";
 import { LoadingButton } from "@/components/loading-button";
@@ -10,13 +10,13 @@ import { Modal } from "@/components/modal";
 import { Reveal } from "@/components/reveal";
 import { ToastProvider, useToast } from "@/components/toast";
 import { api, ApiError } from "@/lib/api";
-import { useSession } from "@/lib/session";
+import { useRequireSession } from "@/lib/use-require-session";
 import type { Product, RejectedRow } from "@/lib/types";
 import { FilterChip } from "./filter-chip";
 import { ProductDetail } from "./product-detail";
 import { ProductForm } from "./product-form";
 import { RejectedRows } from "./rejected-rows";
-import { ProductsTable, type SortKey, type SortState } from "./products-table";
+import { PAGE_SIZE, ProductsTable, type SortKey, type SortState } from "./products-table";
 
 type Dialog =
   | { type: "detail"; product: Product }
@@ -26,7 +26,6 @@ type Dialog =
   | { type: "delete"; product: Product }
   | null;
 
-const PAGE_SIZE = 10;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** Orden inicial: los más recientes primero, así un producto recién creado aparece arriba. */
@@ -38,9 +37,6 @@ const DATE_OPTIONS = [
   { value: "90", label: "Últimos 90 días" },
   { value: "365", label: "Último año" },
 ];
-
-const buttonBase =
-  "inline-flex h-11 items-center justify-center gap-2 rounded-[12px] px-4 text-[14px] font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand";
 
 function compareProducts(a: Product, b: Product, { key, dir }: SortState) {
   const result =
@@ -59,8 +55,7 @@ export function ProductsScreen() {
 }
 
 function ProductsContent() {
-  const { session, ready, signOut } = useSession();
-  const router = useRouter();
+  const { session, ready, endSession: handleUnauthorized } = useRequireSession();
   const toast = useToast();
   const [products, setProducts] = useState<Product[]>([]);
   const [rejected, setRejected] = useState<RejectedRow[]>([]);
@@ -105,12 +100,6 @@ function ProductsContent() {
   const token = session?.token;
   const isAdmin = session?.role === "admin";
 
-  // Token inválido o ausente: se descarta la sesión y se vuelve al login.
-  const handleUnauthorized = useCallback(() => {
-    signOut();
-    router.replace("/login");
-  }, [signOut, router]);
-
   const load = useCallback(async () => {
     if (!token) return;
     setLoading(true);
@@ -127,10 +116,6 @@ function ProductsContent() {
       setLoading(false);
     }
   }, [token, handleUnauthorized]);
-
-  useEffect(() => {
-    if (ready && !session) router.replace("/login");
-  }, [ready, session, router]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -290,7 +275,7 @@ function ProductsContent() {
                 type="button"
                 status={importing ? "loading" : "idle"}
                 onClick={importCsv}
-                className={`${buttonBase} border border-[#C3C8D0] bg-surface text-fg hover:bg-subtle`}
+                className={buttonStyles.secondary}
               >
                 <UploadIcon className="size-[18px]" />
                 Cargar CSV
@@ -298,7 +283,7 @@ function ProductsContent() {
               <button
                 type="button"
                 onClick={() => openDialog({ type: "form" })}
-                className={`${buttonBase} bg-brand text-on-brand hover:bg-brand-hover`}
+                className={buttonStyles.primary}
               >
                 <PlusIcon className="size-[18px]" />
                 Nuevo producto
@@ -324,7 +309,7 @@ function ProductsContent() {
             <button
               type="button"
               onClick={() => openDialog({ type: "rejected" })}
-              className={`${buttonBase} border border-[#C3C8D0] bg-surface text-fg hover:bg-subtle`}
+              className={buttonStyles.secondary}
             >
               Revisar
             </button>

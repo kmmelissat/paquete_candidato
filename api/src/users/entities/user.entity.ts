@@ -1,6 +1,6 @@
 import { Column, Entity, PrimaryGeneratedColumn } from 'typeorm';
+import type { Role } from '../../auth/auth.constants.js';
 
-export type UserRole = 'admin' | 'manager';
 
 @Entity('users')
 export class User {
@@ -15,5 +15,5 @@ export class User {
   password!: string;
 
   @Column({ type: 'varchar', length: 20 })
-  role!: UserRole;
+  role!: Role;
 }

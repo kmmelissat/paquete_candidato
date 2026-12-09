@@ -4,6 +4,6 @@ const base =
 
 export const buttonStyles = {
   primary: `${base} bg-brand text-on-brand hover:bg-brand-hover`,
-  secondary: `${base} border border-[#C3C8D0] bg-surface text-fg hover:bg-subtle`,
+  secondary: `${base} border border-line-strong bg-surface text-fg hover:bg-subtle`,
   danger: `${base} bg-danger text-on-danger hover:opacity-90`,
 };

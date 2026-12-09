@@ -61,6 +61,7 @@ function NavEntry({ item, active, onNavigate }: { item: NavItem; active: boolean
     <button type="button" title="Próximamente" aria-disabled="true" className={`${itemBase} ${itemIdle}`}>
       {icon}
       {item.label}
+      <span className="ml-auto rounded-full bg-white/10 px-2 py-0.5 text-[11px] font-medium text-[#A9BDD6]">Pronto</span>
     </button>
   );
 }

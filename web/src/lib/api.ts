@@ -50,7 +50,6 @@ export const api = {
       `/auth/login?username=${encodeURIComponent(username)}&password=${encodeURIComponent(password)}`,
     ),
   listProducts: (token: string) => request<Product[]>('/products', { token }),
-  getProduct: (token: string, id: number) => request<Product>(`/products/${id}`, { token }),
   createProduct: (token: string, payload: ProductPayload) =>
     request<Product>('/products', { method: 'POST', token, body: { ...payload } }),
   updateProduct: (token: string, id: number, payload: ProductPayload) =>

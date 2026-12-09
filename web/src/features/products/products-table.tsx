@@ -1,5 +1,6 @@
 "use client";
 
+import { Badge } from "@/components/badge";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useEffect, useState } from "react";
 import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon } from "@/components/icons";
@@ -7,13 +8,11 @@ import { formatDate } from "@/lib/format";
 import type { Product } from "@/lib/types";
 import { RowMenu } from "./row-menu";
 
-export { formatDate };
-
 export type SortKey = "upcDescription" | "upcCode" | "categoryCode" | "dateAdded" | "updatedDate";
 export type SortState = { key: SortKey; dir: "asc" | "desc" };
 
 const EASE_OUT = [0.23, 1, 0.32, 1] as const;
-const PAGE_SIZE = 10;
+export const PAGE_SIZE = 10;
 
 /** Páginas a mostrar: la primera, la última y las cercanas a la actual, con "…" en los huecos. */
 function pageWindow(current: number, total: number): (number | "…")[] {
@@ -194,9 +193,7 @@ export function ProductsTable({
                     <td className={`${td} w-[31%] font-semibold text-fg`}>{p.upcDescription || "—"}</td>
                     <td className={`${td} w-[15%] font-medium tabular-nums text-fg/85`}>{p.upcCode}</td>
                     <td className={`${td} w-[19%]`}>
-                      <span className="rounded-full bg-brand-subtle px-2.5 py-1 text-[12px] font-semibold text-brand-on-subtle">
-                        {p.categoryCode}
-                      </span>
+                      <Badge>{p.categoryCode}</Badge>
                       <span className="ml-2 text-fg-muted">{p.subCategoryCode}</span>
                     </td>
                     <td className={`${td} w-[13%] whitespace-nowrap tabular-nums text-fg-muted`} title={p.dateAdded}>

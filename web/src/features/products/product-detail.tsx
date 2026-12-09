@@ -1,3 +1,4 @@
+import { Badge } from "@/components/badge";
 import { AuditFields } from "@/components/audit-fields";
 import { buttonStyles } from "@/components/button-styles";
 import { Collapsible } from "@/components/collapsible";
@@ -11,8 +12,6 @@ function Value({ label, children }: { label: string; children: React.ReactNode }
     </div>
   );
 }
-
-const badge = "rounded-full bg-brand-subtle px-2.5 py-1 text-[12px] font-semibold text-brand-on-subtle";
 
 /** Vista de solo lectura: los mismos campos del formulario, mostrados como valores (sin inputs). */
 export function ProductDetail({ product, onClose }: { product: Product; onClose: () => void }) {
@@ -28,10 +27,10 @@ export function ProductDetail({ product, onClose }: { product: Product; onClose:
           <Value label="Descripción">{product.upcDescription || "—"}</Value>
         </div>
         <Value label="Categoría">
-          <span className={badge}>{product.categoryCode}</span>
+          <Badge>{product.categoryCode}</Badge>
         </Value>
         <Value label="Subcategoría">
-          <span className={badge}>{product.subCategoryCode}</span>
+          <Badge>{product.subCategoryCode}</Badge>
         </Value>
       </dl>
 

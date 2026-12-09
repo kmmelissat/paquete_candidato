@@ -55,7 +55,7 @@ const inputBase =
 const inputState = (hasError: boolean) =>
   hasError
     ? "border-danger focus:border-danger focus:ring-[3px] focus:ring-danger/15"
-    : "border-line hover:border-[#C3C8D0] focus:border-brand focus:ring-[3px] focus:ring-brand/15";
+    : "border-line hover:border-line-strong focus:border-brand focus:ring-[3px] focus:ring-brand/15";
 
 function Required() {
   return (
@@ -98,6 +98,7 @@ export function ProductForm({
     setValue,
     getValues,
     setError,
+    clearErrors,
     register,
     formState: { errors, isSubmitting, isDirty },
   } = useForm<FormValues>({
@@ -266,6 +267,8 @@ export function ProductForm({
                 onValueChange={(value) => {
                   field.onChange(value);
                   setValue("subCategoryCode", "", { shouldValidate: false });
+                  // Elegir de la lista no dispara blur: el aviso de obligatorio se quita aquí.
+                  clearErrors("categoryCode");
                   setSubKey((n) => n + 1);
                 }}
                 options={categories.map((c) => ({ value: c.code, label: c.code, badge: true }))}
@@ -292,7 +295,10 @@ export function ProductForm({
                   id="subCategoryCode"
                   ref={field.ref}
                   value={field.value}
-                  onValueChange={field.onChange}
+                  onValueChange={(value) => {
+                    field.onChange(value);
+                    clearErrors("subCategoryCode");
+                  }}
                   options={subCategories.map((sc) => ({ value: sc.code, label: sc.code, badge: true }))}
                   placeholder={categoryCode ? "Selecciona…" : "Primero elige una categoría"}
                   disabled={!categoryCode}
