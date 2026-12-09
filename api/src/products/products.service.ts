@@ -2,6 +2,7 @@ import { BadRequestException, ConflictException, Injectable, NotFoundException }
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import type { JwtPayload } from '../auth/auth.constants.js';
+import { containsPattern } from '../common/like.js';
 import { SubCategory } from '../categories/entities/subcategory.entity.js';
 import type { ProductBodyDto } from './dto/product-body.dto.js';
 import type { ProductQueryDto } from './dto/product-query.dto.js';
@@ -38,8 +39,7 @@ export class ProductsService {
 
     const term = search?.trim();
     if (term) {
-      // Los comodines que escriba la persona se buscan como texto.
-      const like = `%${term.replace(/[\\%_]/g, '\\$&')}%`;
+      const like = containsPattern(term);
       qb.andWhere(
         "(product.upcDescription ILIKE :like OR LPAD(CAST(product.upcCode AS text), 12, '0') LIKE :like)",
         { like },

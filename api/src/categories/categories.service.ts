@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
+import { containsPattern } from '../common/like.js';
 import { Category } from './entities/category.entity.js';
 import { SubCategory } from './entities/subcategory.entity.js';
 
@@ -17,7 +18,7 @@ export class CategoriesService {
     const term = search?.trim();
     if (term) {
       qb.leftJoin('category.subCategories', 'sub').where('category.code ILIKE :like OR sub.code ILIKE :like', {
-        like: `%${term.replace(/[\\%_]/g, '\\$&')}%`,
+        like: containsPattern(term),
       });
     }
     const categories = await qb.getMany();

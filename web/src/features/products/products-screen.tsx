@@ -101,24 +101,20 @@ function ProductsContent() {
     setLoading(true);
     setLoadError(null);
     try {
-      const [data, pending] = await Promise.all([
-        api.searchProducts(token, {
-          search: debouncedSearch,
-          categoryCode: category,
-          subCategoryCode: subCategory,
-          addedWithinDays: dateRange,
-          sort: sort.key,
-          dir: sort.dir,
-          page,
-          pageSize: PAGE_SIZE,
-        }),
-        api.listRejectedRows(token),
-      ]);
+      const data = await api.searchProducts(token, {
+        search: debouncedSearch,
+        categoryCode: category,
+        subCategoryCode: subCategory,
+        addedWithinDays: dateRange,
+        sort: sort.key,
+        dir: sort.dir,
+        page,
+        pageSize: PAGE_SIZE,
+      });
       if (request !== latestRequest.current) return;
       // La página quedó vacía (por ejemplo al eliminar su único producto): se va a la última.
       if (data.items.length === 0 && data.total > 0) return setPage(Math.ceil(data.total / PAGE_SIZE));
       setResult(data);
-      setRejected(pending);
     } catch (e) {
       if (e instanceof ApiError && e.status === 401) return handleUnauthorized();
       if (request === latestRequest.current) setLoadError(e instanceof Error ? e.message : "No se pudo cargar el listado.");
@@ -126,6 +122,17 @@ function ProductsContent() {
       if (request === latestRequest.current) setLoading(false);
     }
   }, [token, debouncedSearch, category, subCategory, dateRange, sort, page, handleUnauthorized]);
+
+  // Las filas con error solo cambian al entrar, al cargar el CSV o al resolver una: no en cada búsqueda.
+  const loadRejected = useCallback(async () => {
+    if (!token) return;
+    try {
+      setRejected(await api.listRejectedRows(token));
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 401) return handleUnauthorized();
+      setLoadError(e instanceof Error ? e.message : "No se pudieron cargar las filas con error.");
+    }
+  }, [token, handleUnauthorized]);
 
   const loadTree = useCallback(async () => {
     if (!token) return;
@@ -139,7 +146,8 @@ function ProductsContent() {
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void loadTree();
-  }, [loadTree]);
+    void loadRejected();
+  }, [loadTree, loadRejected]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -180,7 +188,7 @@ function ProductsContent() {
     try {
       await api.resolveRejectedRow(token, row.line, "discarded");
       toast.success(`Línea ${row.line} descartada.`);
-      await load();
+      await loadRejected();
     } catch (e) {
       if (e instanceof ApiError && e.status === 401) return handleUnauthorized();
       toast.error(e instanceof Error ? e.message : "No se pudo descartar la fila.");
@@ -210,6 +218,7 @@ function ProductsContent() {
       await api
         .resolveRejectedRow(token, fixedRow.line, "fixed")
         .catch(() => toast.error(`El producto se creó, pero la línea ${fixedRow.line} sigue pendiente.`));
+      await loadRejected();
     }
     await load();
   }
@@ -219,7 +228,7 @@ function ProductsContent() {
     try {
       const summary = await api.loadCsv();
       toast.success(`CSV cargado: ${summary.products.total} productos (${summary.products.inserted} nuevos).`);
-      await Promise.all([load(), loadTree()]);
+      await Promise.all([load(), loadTree(), loadRejected()]);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "No se pudo cargar el CSV.");
     } finally {
