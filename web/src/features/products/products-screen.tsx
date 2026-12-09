@@ -11,15 +11,18 @@ import { Reveal } from "@/components/reveal";
 import { ToastProvider, useToast } from "@/components/toast";
 import { api, ApiError } from "@/lib/api";
 import { useSession } from "@/lib/session";
-import type { Product } from "@/lib/types";
+import type { Product, RejectedRow } from "@/lib/types";
 import { FilterChip } from "./filter-chip";
 import { ProductDetail } from "./product-detail";
 import { ProductForm } from "./product-form";
+import { RejectedRows } from "./rejected-rows";
 import { ProductsTable, type SortKey, type SortState } from "./products-table";
 
 type Dialog =
   | { type: "detail"; product: Product }
-  | { type: "form"; product?: Product }
+  | { type: "form"; product?: Product; row?: RejectedRow }
+  | { type: "rejected" }
+  | { type: "discard"; row: RejectedRow }
   | { type: "delete"; product: Product }
   | null;
 
@@ -60,6 +63,8 @@ function ProductsContent() {
   const router = useRouter();
   const toast = useToast();
   const [products, setProducts] = useState<Product[]>([]);
+  const [rejected, setRejected] = useState<RejectedRow[]>([]);
+  const [discarding, setDiscarding] = useState(false);
   /** Momento de la última carga: sirve de "hoy" para "Actualizados (7 días)" y el filtro de fecha. */
   const [loadedAt, setLoadedAt] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -111,7 +116,9 @@ function ProductsContent() {
     setLoading(true);
     setLoadError(null);
     try {
-      setProducts(await api.listProducts(token));
+      const [list, pending] = await Promise.all([api.listProducts(token), api.listRejectedRows(token)]);
+      setProducts(list);
+      setRejected(pending);
       setLoadedAt(Date.now());
     } catch (e) {
       if (e instanceof ApiError && e.status === 401) return handleUnauthorized();
@@ -158,7 +165,24 @@ function ProductsContent() {
     }
   }
 
+  async function discardRow(row: RejectedRow) {
+    if (!token) return;
+    setDiscarding(true);
+    try {
+      await api.resolveRejectedRow(token, row.line, "discarded");
+      toast.success(`Línea ${row.line} descartada.`);
+      await load();
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 401) return handleUnauthorized();
+      toast.error(e instanceof Error ? e.message : "No se pudo descartar la fila.");
+    } finally {
+      setDiscarding(false);
+      closeDialog();
+    }
+  }
+
   async function onSaved(message: string, saved: Product) {
+    const fixedRow = dialog?.type === "form" ? dialog.row : undefined;
     const created = dialog?.type === "form" && !dialog.product;
     closeDialog();
     toast.success(message);
@@ -172,6 +196,12 @@ function ProductsContent() {
       setPage(1);
     }
     setHighlightId(saved.id);
+    if (fixedRow && token) {
+      // El producto ya se creó: se marca la fila del CSV como corregida.
+      await api
+        .resolveRejectedRow(token, fixedRow.line, "fixed")
+        .catch(() => toast.error(`El producto se creó, pero la línea ${fixedRow.line} sigue pendiente.`));
+    }
     await load();
   }
 
@@ -285,6 +315,22 @@ function ProductsContent() {
           </Reveal>
         )}
 
+        {rejected.length > 0 && (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-[12px] border border-accent bg-surface px-4 py-3">
+            <p className="text-[14px] text-fg">
+              {rejected.length === 1 ? "1 fila del CSV tiene errores" : `${rejected.length} filas del CSV tienen errores`} y no
+              {rejected.length === 1 ? " está" : " están"} en el catálogo.
+            </p>
+            <button
+              type="button"
+              onClick={() => openDialog({ type: "rejected" })}
+              className={`${buttonBase} border border-[#C3C8D0] bg-surface text-fg hover:bg-subtle`}
+            >
+              Revisar
+            </button>
+          </div>
+        )}
+
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
             <FilterChip
@@ -350,6 +396,7 @@ function ProductsContent() {
             token={token}
             username={session.username}
             product={dialog.product}
+            prefill={dialog.row?.data}
             onSaved={onSaved}
             onCancel={requestCloseForm}
             onUnauthorized={handleUnauthorized}
@@ -357,6 +404,30 @@ function ProductsContent() {
           />
         )}
       </Modal>
+
+      <Modal
+        open={dialogOpen && dialog?.type === "rejected"}
+        title="Filas con error"
+        description="Corrígelas para agregarlas al catálogo o descártalas."
+        onClose={closeDialog}
+      >
+        <RejectedRows
+          rows={rejected}
+          canEdit={isAdmin}
+          onFix={(row) => openDialog({ type: "form", row })}
+          onDiscard={(row) => openDialog({ type: "discard", row })}
+        />
+      </Modal>
+
+      <ConfirmDialog
+        open={dialogOpen && dialog?.type === "discard"}
+        title="¿Descartar esta fila?"
+        description={dialog?.type === "discard" ? `La línea ${dialog.row.line} del CSV no se agregará al catálogo.` : null}
+        confirmLabel="Descartar"
+        status={discarding ? "loading" : "idle"}
+        onConfirm={() => dialog?.type === "discard" && discardRow(dialog.row)}
+        onCancel={closeDialog}
+      />
 
       <ConfirmDialog
         open={discardOpen}

@@ -1,5 +1,5 @@
 import { API_URL, JWT_SECRET } from './config';
-import type { Category, LoadSummary, Product, ProductPayload, SubCategory } from './types';
+import type { Category, LoadSummary, Product, ProductPayload, RejectedRow, SubCategory } from './types';
 
 /** Error de la API con su código HTTP y los mensajes que devolvió (uno por campo en validaciones 400). */
 export class ApiError extends Error {
@@ -12,7 +12,7 @@ export class ApiError extends Error {
 }
 
 interface RequestOptions {
-  method?: 'GET' | 'POST' | 'PUT';
+  method?: 'GET' | 'POST' | 'PUT' | 'PATCH';
   token?: string | null;
   /** En crear/editar el token va en el body (campo `token`), como pide el enunciado. */
   body?: Record<string, unknown>;
@@ -60,6 +60,9 @@ export const api = {
     request<{ id: number; deleted: true }>(`/products/${id}/delete`, { token }),
   /** Carga inicial desde el CSV del servidor. El enunciado la deja sin token; es idempotente. */
   loadCsv: () => request<LoadSummary>('/load', { method: 'POST' }),
+  listRejectedRows: (token: string) => request<RejectedRow[]>('/load/rejected', { token }),
+  resolveRejectedRow: (token: string, line: number, resolution: 'fixed' | 'discarded') =>
+    request<{ line: number }>(`/load/rejected/${line}`, { method: 'PATCH', token, body: { resolution } }),
   listCategories: (token: string) => request<Category[]>('/categories', { token }),
   listSubCategories: (token: string, categoryCode: string) =>
     request<SubCategory[]>(`/categories/${encodeURIComponent(categoryCode)}/subcategories`, { token }),

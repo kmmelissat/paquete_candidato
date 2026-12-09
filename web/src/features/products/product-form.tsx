@@ -13,7 +13,7 @@ import { Reveal } from "@/components/reveal";
 import { Select } from "@/components/select";
 import { useToast } from "@/components/toast";
 import { api, ApiError } from "@/lib/api";
-import type { Category, Product, SubCategory } from "@/lib/types";
+import type { Category, Product, RejectedRow, SubCategory } from "@/lib/types";
 
 const schema = z.object({
   upcCode: z
@@ -31,6 +31,7 @@ type FormValues = z.infer<typeof schema>;
 /** Tiempo que se muestra el check de guardado antes de cerrar el diálogo. */
 const SAVED_CHECK_MS = 450;
 const UPC_LENGTH = 12;
+const ISO_UTC = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/;
 
 const nowIso = () => new Date().toISOString().replace(/\.\d{3}Z$/, "Z");
 
@@ -39,6 +40,8 @@ interface ProductFormProps {
   username: string;
   /** Si viene, se edita; si no, se crea. */
   product?: Product;
+  /** Valores iniciales al crear desde una fila con error del CSV. */
+  prefill?: RejectedRow["data"];
   onSaved: (message: string, saved: Product) => void;
   onCancel: () => void;
   onUnauthorized: () => void;
@@ -67,6 +70,7 @@ export function ProductForm({
   token,
   username,
   product,
+  prefill,
   onSaved,
   onCancel,
   onUnauthorized,
@@ -82,8 +86,8 @@ export function ProductForm({
 
   // Campos de auditoría tal como se envían al guardar.
   const [audit] = useState(() => ({
-    dateAdded: product?.dateAdded ?? nowIso(),
-    addedBy: product?.addedBy ?? username,
+    dateAdded: product?.dateAdded ?? (prefill && ISO_UTC.test(prefill.dateAdded) ? prefill.dateAdded : nowIso()),
+    addedBy: product?.addedBy ?? (prefill?.addedBy || username),
     updatedDate: nowIso(),
     modifiedBy: username,
   }));
@@ -92,6 +96,7 @@ export function ProductForm({
     handleSubmit,
     control,
     setValue,
+    getValues,
     setError,
     register,
     formState: { errors, isSubmitting, isDirty },
@@ -101,10 +106,10 @@ export function ProductForm({
     mode: "onBlur",
     reValidateMode: "onBlur",
     defaultValues: {
-      upcCode: product?.upcCode ?? "",
-      upcDescription: product?.upcDescription ?? "",
-      categoryCode: product?.categoryCode ?? "",
-      subCategoryCode: product?.subCategoryCode ?? "",
+      upcCode: product?.upcCode ?? prefill?.upcCode ?? "",
+      upcDescription: product?.upcDescription ?? prefill?.upcDescription ?? "",
+      categoryCode: product?.categoryCode ?? prefill?.categoryCode ?? "",
+      subCategoryCode: product?.subCategoryCode ?? prefill?.subCategoryCode ?? "",
     },
   });
 
@@ -118,9 +123,14 @@ export function ProductForm({
   useEffect(() => {
     api
       .listCategories(token)
-      .then(setCategories)
+      .then((list) => {
+        setCategories(list);
+        // Un código del CSV que no existe se limpia para que se elija de la lista.
+        const current = getValues("categoryCode");
+        if (current && !list.some((c) => c.code === current)) setValue("categoryCode", "");
+      })
       .catch((e) => (e instanceof ApiError && e.status === 401 ? onUnauthorized() : toast.error(e.message)));
-  }, [token, onUnauthorized, toast]);
+  }, [token, onUnauthorized, toast, getValues, setValue]);
 
   // Selección dependiente: solo se muestran las subcategorías de la categoría elegida.
   useEffect(() => {
@@ -132,12 +142,17 @@ export function ProductForm({
     let cancelled = false;
     api
       .listSubCategories(token, categoryCode)
-      .then((list) => !cancelled && setSubCategories(list))
+      .then((list) => {
+        if (cancelled) return;
+        setSubCategories(list);
+        const current = getValues("subCategoryCode");
+        if (current && !list.some((s) => s.code === current)) setValue("subCategoryCode", "");
+      })
       .catch((e) => !cancelled && (e instanceof ApiError && e.status === 401 ? onUnauthorized() : toast.error(e.message)));
     return () => {
       cancelled = true;
     };
-  }, [categoryCode, token, onUnauthorized, toast]);
+  }, [categoryCode, token, onUnauthorized, toast, getValues, setValue]);
 
   /** Errores 400 del API se listan en el formulario; el resto (red, 500…) sale como aviso rojo. */
   function handleApiError(e: unknown) {

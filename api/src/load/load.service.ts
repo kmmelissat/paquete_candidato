@@ -72,11 +72,15 @@ export class LoadService {
       await manager.createQueryBuilder().insert().into(User).values(SEED_USERS)
         .orUpdate(['password', 'role'], ['username']).execute();
 
-      // La cuarentena refleja siempre el CSV actual: se reemplaza completa (sigue siendo idempotente).
-      await manager.createQueryBuilder().delete().from(RejectedRow).execute();
+      // La cuarentena refleja el CSV actual. Se conservan las filas ya resueltas cuyo contenido no cambió.
+      const rawLines = plan.rejected.map((r) => r.rawLine);
+      await manager.createQueryBuilder().delete().from(RejectedRow)
+        .where(rawLines.length ? 'resolution IS NULL OR raw_line NOT IN (:...rawLines)' : '1 = 1', { rawLines })
+        .execute();
       if (plan.rejected.length > 0) {
         await manager.createQueryBuilder().insert().into(RejectedRow)
           .values(plan.rejected.map((r) => ({ lineNumber: r.lineNumber, sourceId: r.sourceId, rawLine: r.rawLine, reason: r.reason })))
+          .orIgnore()
           .execute();
       }
 

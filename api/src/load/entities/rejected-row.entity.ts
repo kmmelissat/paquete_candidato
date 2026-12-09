@@ -1,5 +1,7 @@
 import { Column, CreateDateColumn, Entity, PrimaryColumn } from 'typeorm';
 
+export type RowResolution = 'fixed' | 'discarded';
+
 /** Cuarentena: filas del CSV que no pueden entrar al catálogo. Se conservan tal cual, con el motivo. */
 @Entity('rejected_rows')
 export class RejectedRow {
@@ -15,6 +17,10 @@ export class RejectedRow {
 
   @Column({ type: 'text' })
   reason!: string;
+
+  /** null = pendiente. Las resueltas se conservan para que una recarga no las vuelva a mostrar. */
+  @Column({ type: 'varchar', length: 20, nullable: true })
+  resolution!: RowResolution | null;
 
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt!: Date;

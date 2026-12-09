@@ -33,6 +33,22 @@ export interface ProductPayload {
   modifiedBy: string;
 }
 
+/** Fila del CSV que no entró al catálogo y está pendiente de corregir o descartar. */
+export interface RejectedRow {
+  line: number;
+  sourceId: string | null;
+  reason: string;
+  rawLine: string;
+  data: {
+    upcDescription: string;
+    upcCode: string;
+    categoryCode: string;
+    subCategoryCode: string;
+    dateAdded: string;
+    addedBy: string;
+  };
+}
+
 /** Parte del resumen que devuelve POST /load y que se muestra al cargar el CSV. */
 export interface LoadSummary {
   rowsInFile: number;

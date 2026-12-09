@@ -107,6 +107,8 @@ curl http://localhost:3000/products \
 | GET | `/categories`, `/categories/:categoryCode/subcategories` | Bearer | admin, manager |
 | POST | `/load` | No | — |
 | GET | `/health` | No | — |
+| GET | `/load/rejected` | Bearer | admin, manager |
+| PATCH | `/load/rejected/:line` | `token` en el body | admin |
 
 Todas las peticiones protegidas y el login llevan el header `X-Jwt-Secret`.
 
@@ -145,6 +147,7 @@ El enunciado pide cargar todas las filas "tal como vienen", pero también exige 
 
 - **Normalizar lo que no requiere adivinar:** espacios, mayúsculas en los códigos, fecha `dd/MM/yyyy HH:mm` (se asume UTC), comas sin comillas en la descripción y categoría vacía deducible desde la subcategoría.
 - **Rechazar lo irrecuperable sin perderlo:** la fila original y el motivo se guardan en la tabla `rejected_rows`.
+- **Resolver desde el Front:** un aviso en la pantalla de productos lista las filas rechazadas; el admin puede corregirlas (entran al catálogo con las validaciones normales) o descartarlas. Quedan marcadas como resueltas y una recarga no las vuelve a mostrar.
 - **No inventar datos:** un UPC con la letra O no se corrige.
 - **Recargar no pisa ediciones** hechas desde la API.
 
