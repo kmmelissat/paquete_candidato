@@ -8,6 +8,7 @@ import { CategoriesModule } from './categories/categories.module.js';
 import { AllExceptionsFilter } from './common/all-exceptions.filter.js';
 import { validateEnv } from './config/env.validation.js';
 import { DatabaseModule } from './database/database.module.js';
+import { HealthModule } from './health/health.module.js';
 import { LoadModule } from './load/load.module.js';
 import { ProductsModule } from './products/products.module.js';
 
@@ -19,6 +20,7 @@ import { ProductsModule } from './products/products.module.js';
       validate: validateEnv,
     }),
     DatabaseModule,
+    HealthModule,
     AuthModule,
     LoadModule,
     CategoriesModule,

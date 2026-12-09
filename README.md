@@ -49,6 +49,18 @@ npm run dev
 
 Abre http://localhost:3001.
 
+## Estado de la API
+
+`GET /health` responde `200` con `{"status":"ok","api":"up","database":"up"}`, o `503` si la base no responde.
+
+Para correr la API en Docker, con `/health` como healthcheck (en lugar de `npm run start:dev`):
+
+```bash
+cd api
+docker compose --profile api up -d --build
+docker compose --profile api ps      # "api" debe aparecer como (healthy)
+```
+
 ## Carga inicial
 
 `npm run load` (en `api/`) lee `data/productos.csv` e imprime un resumen: categorías, subcategorías, productos, filas rechazadas con su motivo y correcciones aplicadas. Se puede ejecutar varias veces sin duplicar datos.
@@ -94,6 +106,7 @@ curl http://localhost:3000/products \
 | DELETE | `/products/:id` | Bearer o body | admin |
 | GET | `/categories`, `/categories/:categoryCode/subcategories` | Bearer | admin, manager |
 | POST | `/load` | No | — |
+| GET | `/health` | No | — |
 
 Todas las peticiones protegidas y el login llevan el header `X-Jwt-Secret`.
 
