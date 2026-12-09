@@ -14,6 +14,7 @@
 7. **Paso 3: autenticación y roles** (HU-03, HU-04) y **Paso 4: CRUD de productos y consulta de categorías** (HU-02) → [prompts/05-auth-y-crud-de-productos.md](prompts/05-auth-y-crud-de-productos.md) y [planes/03-contrato-de-api-y-decisiones.md](planes/03-contrato-de-api-y-decisiones.md).
 8. **Paso 5: front funcional** y **Paso 6: sistema de diseño y login** → [prompts/07-diseno-y-login.md](prompts/07-diseno-y-login.md) y [planes/04-front-y-sistema-de-diseno.md](planes/04-front-y-sistema-de-diseno.md).
 9. **Paso 7: animaciones, orden de commits, layout de la aplicación, interruptor de tema y ajuste del movimiento de la tabla** → [prompts/08-animaciones-layout-y-tema.md](prompts/08-animaciones-layout-y-tema.md) y [planes/04-front-y-sistema-de-diseno.md](planes/04-front-y-sistema-de-diseno.md).
+10. **Paso 8: revisión contra el PDF, README, `/health` y filas del CSV con error** → [prompts/09-revision-final-health-y-filas-con-error.md](prompts/09-revision-final-health-y-filas-con-error.md).
 
 **Regla de trabajo fijada por el desarrollador:** la IA no hace `git commit` ni `git push` sin avisar y recibir confirmación; el historial de commits lo controla el desarrollador.
 
@@ -67,5 +68,9 @@ Prompts en [prompts/](prompts/), planes en [planes/](planes/).
 | Orden por defecto del listado | **Modificado (decisión de la IA, a revisar)** | Se abre por "Alta" descendente para que el producto nuevo aparezca arriba; el brief lo pedía y el orden del API lo impedía. |
 | Producto de prueba creado y eliminado durante la verificación | **Aceptado, revertido** | Se creó el UPC 999999999999 desde la interfaz para probar el flujo y se eliminó después; el catálogo volvió a 113. |
 | Movimiento de la tabla: sin stagger, solo el cuerpo se funde al cargar, `layout` únicamente al eliminar | **Aceptado** | Pedido del desarrollador porque el movimiento anterior "se sentía brusco y largo". La IA añadió anchos de columna fijos (`table-fixed`) para que la fila que sale no se deforme con `popLayout`, y subió el ancho mínimo de la tabla a  |
+|  |  |  |
+|  |  |  |
+| `/health` y servicio `api` en docker-compose | **Aceptado** | El servicio va en un perfil opcional para no cambiar los pasos de instalación. |
+| Mostrar las filas con error para corregirlas o descartarlas | **Aceptado (idea del desarrollador)** | Hace visibles las filas que no entran al catálogo sin romper las reglas del UPC. La IA añadió que las resueltas se conserven marcadas. |
 
 > Este documento se actualiza al cerrar cada hito.
