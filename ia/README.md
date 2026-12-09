@@ -10,6 +10,7 @@
 3. **Skills del proyecto** (`.claude/skills/`) con buenas prácticas y reglas de la prueba, para que la IA trabaje con criterios fijados de antemano → [prompts/02-skills-de-buenas-practicas.md](prompts/02-skills-de-buenas-practicas.md).
 4. **Revisión humana** de cada hito contra el PDF antes de seguir (auditoría de cumplimiento).
 5. **Paso 1: configuración y conexión a PostgreSQL** (variables validadas, CORS, TypeORM) → [prompts/03-configuracion-y-conexion-bd.md](prompts/03-configuracion-y-conexion-bd.md).
+6. **Paso 2: modelo y carga del CSV** (HU-01) → [prompts/04-modelo-y-carga-del-csv.md](prompts/04-modelo-y-carga-del-csv.md) y [planes/02-politica-de-carga-del-csv.md](planes/02-politica-de-carga-del-csv.md).
 
 **Regla de trabajo fijada por el desarrollador:** la IA no hace `git commit` ni `git push` sin avisar y recibir confirmación; el historial de commits lo controla el desarrollador.
 
@@ -34,5 +35,13 @@ Prompts en [prompts/](prompts/), planes en [planes/](planes/).
 | `tsconfig.build.tsbuildinfo` rastreado por git | **Modificado** | Es un artefacto de compilación; se ignoró con `*.tsbuildinfo` y se sacó del repo. |
 | Primer intento de levantar PostgreSQL | **Falló, resuelto por el desarrollador** | Docker Desktop no podía montar `~/Downloads` (`operation not permitted`, permiso de macOS). El desarrollador dio el permiso a Docker y la base quedó `healthy`; se verificó con `select 1` y que el CSV se ve en `/data`. |
 | La IA hizo commits sin avisar | **Corregido** | El desarrollador lo objetó; se guardó la regla de no commitear sin confirmación (memoria de la herramienta y skill `conventional-commits`). Un commit se corrigió con `--amend` (aún sin publicar) porque incluía un archivo que debía estar ignorado. |
+| Cargar solo las filas válidas y descartar el resto | **Descartado** | Contradice "no queremos perder ningún registro" (HU-01). Se eligió la opción A: catálogo limpio + tabla de cuarentena `rejected_rows` que conserva la fila original y el motivo. Decisión del desarrollador entre dos alternativas presentadas por la IA. |
+| Cargar las 120 filas literalmente (UPC como texto, sin unicidad) | **Descartado** | Rompe tres reglas explícitas: UPC único, numérico de 12 dígitos y obligatorio. |
+| Corregir el UPC con letra O (`32871O122691` → `328710122691`) | **Descartado (por ahora)** | Es una conjetura; no se inventan datos. Queda en cuarentena. |
+| Rechazar la fila Id 50 por reutilizar un Id de origen | **Error de la IA, corregido** | La carga la rechazó, pero es un producto distinto con UPC válido y único; el enunciado exige UPC único, no Id único. Se quitó la validación y el índice de `source_id` dejó de ser único. Se detectó al leer el resultado de la carga, no por una prueba previa. |
+| Fila Id 112 (subcategoría `LAC-LEC` con categoría `BEB`) | **Hallazgo de la validación** | La IA no la había detectado al revisar el CSV a mano; apareció al aplicar la regla "la subcategoría debe pertenecer a la categoría". Va a cuarentena. |
+| Cuarentena que acumula filas viejas entre cargas | **Modificado** | La IA usaba upsert por línea y dejaba filas obsoletas (la del Id 50 quedó tras corregir la regla). Ahora la tabla se reemplaza completa en cada carga, dentro de la transacción. |
+| Reescribir productos existentes al recargar el CSV | **Descartado** | `ON CONFLICT DO NOTHING`: recargar no duplica ni pisa ediciones hechas desde la API. |
+| Segundo `productos.csv` en la raíz (copia para comparar) | **Descartado** | Era idéntico a `data/productos.csv`; el desarrollador lo borró. |
 
 > Este documento se actualiza al cerrar cada hito.
