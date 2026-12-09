@@ -12,7 +12,7 @@
 5. **Paso 1: configuración y conexión a PostgreSQL** (variables validadas, CORS, TypeORM) → [prompts/03-configuracion-y-conexion-bd.md](prompts/03-configuracion-y-conexion-bd.md).
 6. **Paso 2: modelo y carga del CSV** (HU-01) → [prompts/04-modelo-y-carga-del-csv.md](prompts/04-modelo-y-carga-del-csv.md) y [planes/02-politica-de-carga-del-csv.md](planes/02-politica-de-carga-del-csv.md).
 7. **Paso 3: autenticación y roles** (HU-03, HU-04) y **Paso 4: CRUD de productos y consulta de categorías** (HU-02) → [prompts/05-auth-y-crud-de-productos.md](prompts/05-auth-y-crud-de-productos.md) y [planes/03-contrato-de-api-y-decisiones.md](planes/03-contrato-de-api-y-decisiones.md).
-8. **Paso 5: front funcional** y **Paso 6: sistema de diseño y login** → [prompts/06-front-funcional.md](prompts/06-front-funcional.md), [prompts/07-diseno-y-login.md](prompts/07-diseno-y-login.md) y [planes/04-front-y-sistema-de-diseno.md](planes/04-front-y-sistema-de-diseno.md).
+8. **Paso 5: front funcional** y **Paso 6: sistema de diseño y login** → [prompts/07-diseno-y-login.md](prompts/07-diseno-y-login.md) y [planes/04-front-y-sistema-de-diseno.md](planes/04-front-y-sistema-de-diseno.md).
 9. **Paso 7: animaciones, orden de commits, layout de la aplicación, interruptor de tema y ajuste del movimiento de la tabla** → [prompts/08-animaciones-layout-y-tema.md](prompts/08-animaciones-layout-y-tema.md) y [planes/04-front-y-sistema-de-diseno.md](planes/04-front-y-sistema-de-diseno.md).
 
 **Regla de trabajo fijada por el desarrollador:** la IA no hace `git commit` ni `git push` sin avisar y recibir confirmación; el historial de commits lo controla el desarrollador.
