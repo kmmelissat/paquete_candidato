@@ -103,7 +103,7 @@ curl http://localhost:3000/products \
 | POST | `/products` | `token` en el body | admin |
 | PUT / PATCH | `/products/:id` | `token` en el body | admin |
 | GET | `/products/:id/delete` | Bearer | admin |
-| DELETE | `/products/:id` | Bearer o body | admin |
+| DELETE | `/products/:id` | `token` en el body (o Bearer) | admin |
 | GET | `/categories`, `/categories/:categoryCode/subcategories` | Bearer | admin, manager |
 | POST | `/load` | No | — |
 | GET | `/health` | No | — |
@@ -178,6 +178,6 @@ Detalle en [ia/planes/02-politica-de-carga-del-csv.md](ia/planes/02-politica-de-
 ### Otras decisiones
 
 - Se agregaron `DELETE /products/:id` y la opción de enviar `Authorization: Bearer` al crear, editar y eliminar, sin quitar lo que pide el enunciado.
-- `GET /products/:id/delete` no lleva body, así que su token va en `Authorization: Bearer`.
+- Para eliminar, el Front usa `DELETE /products/:id` con el `token` en el body (sección 7). `GET /products/:id/delete` (sección 9) sigue disponible, pero un `GET` no puede llevar body desde el navegador: su token va en `Authorization: Bearer`.
 - `upcCode` se guarda como `bigint` y la API lo devuelve como texto de 12 dígitos, conservando los ceros a la izquierda.
 - El esquema se crea con `synchronize` de TypeORM. Para producción se usarían migraciones.

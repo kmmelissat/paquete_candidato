@@ -12,9 +12,9 @@ export class ApiError extends Error {
 }
 
 interface RequestOptions {
-  method?: 'GET' | 'POST' | 'PUT' | 'PATCH';
+  method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   token?: string | null;
-  /** En crear/editar el token va en el body (campo `token`), como pide el enunciado. */
+  /** En crear/editar/eliminar el token va en el body (campo `token`), como pide el enunciado. */
   body?: Record<string, unknown>;
 }
 
@@ -55,9 +55,9 @@ export const api = {
     request<Product>('/products', { method: 'POST', token, body: { ...payload } }),
   updateProduct: (token: string, id: number, payload: ProductPayload) =>
     request<Product>(`/products/${id}`, { method: 'PUT', token, body: { ...payload } }),
-  /** El enunciado pide eliminar con GET /products/:id/delete (un GET no lleva body: el token va en Bearer). */
+  /** DELETE para que el token viaje en el body; un GET (/products/:id/delete, que la API también expone) no puede. */
   deleteProduct: (token: string, id: number) =>
-    request<{ id: number; deleted: true }>(`/products/${id}/delete`, { token }),
+    request<{ id: number; deleted: true }>(`/products/${id}`, { method: 'DELETE', token, body: {} }),
   /** Carga inicial desde el CSV del servidor. El enunciado la deja sin token; es idempotente. */
   loadCsv: () => request<LoadSummary>('/load', { method: 'POST' }),
   listRejectedRows: (token: string) => request<RejectedRow[]>('/load/rejected', { token }),
