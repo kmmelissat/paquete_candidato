@@ -56,6 +56,9 @@
   --color-success: var(--success);
   --color-danger: var(--danger);
 
+  /* Curva ease-out fuerte para la interfaz (más ágil que la `ease-out` por defecto). */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+
   /* Radios: 8, 10 (botones/inputs), 14, 18 (cards). */
   --radius-sm: 8px;
   --radius-md: 10px;
@@ -89,4 +92,31 @@ body {
   background: var(--bg-page);
   color: var(--text-primary);
   font-family: var(--font-sans);
+}
+
+/*
+ * Botones: transición solo de las propiedades que cambian (nunca `transition: all`) y feedback al
+ * presionar con scale(0.97). El hover de Tailwind ya solo aplica en dispositivos con hover real.
+ */
+@layer base {
+  button {
+    transition-property: background-color, color, border-color, opacity, transform;
+    transition-duration: 160ms;
+    transition-timing-function: var(--ease-out);
+  }
+
+  button:not(:disabled):active {
+    transform: scale(0.97);
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+  }
+}
+
+/* Movimiento reducido: se conserva el cambio de color, se quita el escalado. */
+@media (prefers-reduced-motion: reduce) {
+  button:not(:disabled):active {
+    transform: none;
+  }
 }
