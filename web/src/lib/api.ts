@@ -1,5 +1,5 @@
 import { API_URL, JWT_SECRET } from './config';
-import type { Category, LoadSummary, Product, ProductPayload, RejectedRow, SubCategory } from './types';
+import type { Category, LoadSummary, Product, ProductPage, ProductPayload, ProductQuery, RejectedRow, SubCategory } from './types';
 
 /** Error de la API con su código HTTP y los mensajes que devolvió (uno por campo en validaciones 400). */
 export class ApiError extends Error {
@@ -44,12 +44,19 @@ async function request<T>(path: string, { method = 'GET', token, body }: Request
   return data as T;
 }
 
+/** Query string sin los parámetros vacíos. */
+const toQuery = (params: object) => {
+  const entries = Object.entries(params).filter(([, value]) => value !== '' && value !== undefined);
+  return entries.length ? `?${new URLSearchParams(entries.map(([key, value]) => [key, String(value)]))}` : '';
+};
+
 export const api = {
   login: (username: string, password: string) =>
     request<{ accessToken: string }>(
       `/auth/login?username=${encodeURIComponent(username)}&password=${encodeURIComponent(password)}`,
     ),
   listProducts: (token: string) => request<Product[]>('/products', { token }),
+  searchProducts: (token: string, query: ProductQuery) => request<ProductPage>(`/products${toQuery(query)}`, { token }),
   createProduct: (token: string, payload: ProductPayload) =>
     request<Product>('/products', { method: 'POST', token, body: { ...payload } }),
   updateProduct: (token: string, id: number, payload: ProductPayload) =>
@@ -62,7 +69,7 @@ export const api = {
   listRejectedRows: (token: string) => request<RejectedRow[]>('/load/rejected', { token }),
   resolveRejectedRow: (token: string, line: number, resolution: 'fixed' | 'discarded') =>
     request<{ line: number }>(`/load/rejected/${line}`, { method: 'PATCH', token, body: { resolution } }),
-  listCategories: (token: string) => request<Category[]>('/categories', { token }),
+  listCategories: (token: string, search = '') => request<Category[]>(`/categories${toQuery({ search })}`, { token }),
   listSubCategories: (token: string, categoryCode: string) =>
     request<SubCategory[]>(`/categories/${encodeURIComponent(categoryCode)}/subcategories`, { token }),
 };

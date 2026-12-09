@@ -1,8 +1,9 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post, Put, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Patch, Post, Put, Query, Req, UseGuards } from '@nestjs/common';
 import { AuthGuard, type AuthenticatedRequest } from '../auth/auth.guard.js';
 import { Roles } from '../auth/roles.decorator.js';
 import { RolesGuard } from '../auth/roles.guard.js';
 import { ProductBodyDto } from './dto/product-body.dto.js';
+import { ProductQueryDto } from './dto/product-query.dto.js';
 import { ProductIdPipe } from './product-id.pipe.js';
 import { ProductsService } from './products.service.js';
 
@@ -12,9 +13,11 @@ import { ProductsService } from './products.service.js';
 export class ProductsController {
   constructor(private readonly products: ProductsService) {}
 
+  /** Sin parámetros: el catálogo completo (enunciado). Con parámetros: una página filtrada. */
   @Get()
-  findAll() {
-    return this.products.findAll();
+  find(@Query() query: ProductQueryDto) {
+    const paged = Object.values(query).some((value) => value !== undefined);
+    return paged ? this.products.findPage(query) : this.products.findAll();
   }
 
   @Get(':id')

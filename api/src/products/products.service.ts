@@ -4,10 +4,19 @@ import { Repository } from 'typeorm';
 import type { JwtPayload } from '../auth/auth.constants.js';
 import { SubCategory } from '../categories/entities/subcategory.entity.js';
 import type { ProductBodyDto } from './dto/product-body.dto.js';
+import type { ProductQueryDto } from './dto/product-query.dto.js';
 import { ProductResponse, toProductResponse } from './dto/product-response.dto.js';
 import { Product } from './entities/product.entity.js';
 
 const PG_UNIQUE_VIOLATION = '23505';
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+export interface ProductPage {
+  items: ProductResponse[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
 
 @Injectable()
 export class ProductsService {
@@ -19,6 +28,37 @@ export class ProductsService {
   async findAll(): Promise<ProductResponse[]> {
     const products = await this.products.find({ relations: { subCategory: true }, order: { id: 'ASC' } });
     return products.map(toProductResponse);
+  }
+
+  /** Una página del catálogo, con búsqueda, filtros y orden resueltos en la base. */
+  async findPage(query: ProductQueryDto): Promise<ProductPage> {
+    const { search, categoryCode, subCategoryCode, addedWithinDays } = query;
+    const { sort = 'dateAdded', dir = 'desc', page = 1, pageSize = 10 } = query;
+    const qb = this.products.createQueryBuilder('product').leftJoinAndSelect('product.subCategory', 'subCategory');
+
+    const term = search?.trim();
+    if (term) {
+      // Los comodines que escriba la persona se buscan como texto.
+      const like = `%${term.replace(/[\\%_]/g, '\\$&')}%`;
+      qb.andWhere(
+        "(product.upcDescription ILIKE :like OR LPAD(CAST(product.upcCode AS text), 12, '0') LIKE :like)",
+        { like },
+      );
+    }
+    if (categoryCode) qb.andWhere('subCategory.categoryCode = :categoryCode', { categoryCode });
+    if (subCategoryCode) qb.andWhere('product.subCategoryCode = :subCategoryCode', { subCategoryCode });
+    if (addedWithinDays) {
+      qb.andWhere('product.dateAdded >= :since', { since: new Date(Date.now() - addedWithinDays * DAY_MS) });
+    }
+
+    const [products, total] = await qb
+      .orderBy(sort === 'categoryCode' ? 'subCategory.categoryCode' : `product.${sort}`, dir === 'asc' ? 'ASC' : 'DESC')
+      .addOrderBy('product.id', 'ASC') // desempate estable entre páginas
+      .skip((page - 1) * pageSize)
+      .take(pageSize)
+      .getManyAndCount();
+
+    return { items: products.map(toProductResponse), total, page, pageSize };
   }
 
   async findOne(id: number): Promise<ProductResponse> {

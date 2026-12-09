@@ -11,8 +11,16 @@ export class CategoriesService {
     @InjectRepository(SubCategory) private readonly subCategories: Repository<SubCategory>,
   ) {}
 
-  async findAll(): Promise<{ code: string }[]> {
-    const categories = await this.categories.find({ order: { code: 'ASC' } });
+  /** Con `search`, solo las categorías cuyo código o el de alguna subcategoría lo contiene. */
+  async findAll(search?: string): Promise<{ code: string }[]> {
+    const qb = this.categories.createQueryBuilder('category').orderBy('category.code', 'ASC');
+    const term = search?.trim();
+    if (term) {
+      qb.leftJoin('category.subCategories', 'sub').where('category.code ILIKE :like OR sub.code ILIKE :like', {
+        like: `%${term.replace(/[\\%_]/g, '\\$&')}%`,
+      });
+    }
+    const categories = await qb.getMany();
     return categories.map(({ code }) => ({ code }));
   }
 

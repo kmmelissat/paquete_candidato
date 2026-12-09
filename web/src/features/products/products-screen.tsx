@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { AppShell } from "@/components/app-shell";
 import { buttonStyles } from "@/components/button-styles";
 import { ConfirmDialog } from "@/components/confirm-dialog";
@@ -10,8 +10,10 @@ import { Modal } from "@/components/modal";
 import { Reveal } from "@/components/reveal";
 import { ToastProvider, useToast } from "@/components/toast";
 import { api, ApiError } from "@/lib/api";
+import { loadCategoryTree, type CategoryNode } from "@/lib/category-tree";
+import { useDebounced } from "@/lib/use-debounced";
 import { useRequireSession } from "@/lib/use-require-session";
-import type { Product, RejectedRow } from "@/lib/types";
+import type { Product, ProductPage, RejectedRow } from "@/lib/types";
 import { FilterChip } from "./filter-chip";
 import { ProductDetail } from "./product-detail";
 import { ProductForm } from "./product-form";
@@ -26,8 +28,6 @@ type Dialog =
   | { type: "delete"; product: Product }
   | null;
 
-const DAY_MS = 24 * 60 * 60 * 1000;
-
 /** Orden inicial: los más recientes primero, así un producto recién creado aparece arriba. */
 const DEFAULT_SORT: SortState = { key: "dateAdded", dir: "desc" };
 
@@ -37,14 +37,6 @@ const DATE_OPTIONS = [
   { value: "90", label: "Últimos 90 días" },
   { value: "365", label: "Último año" },
 ];
-
-function compareProducts(a: Product, b: Product, { key, dir }: SortState) {
-  const result =
-    key === "dateAdded" || key === "updatedDate"
-      ? Date.parse(a[key]) - Date.parse(b[key])
-      : a[key].localeCompare(b[key], "es", { numeric: true });
-  return dir === "asc" ? result : -result;
-}
 
 export function ProductsScreen() {
   return (
@@ -57,11 +49,12 @@ export function ProductsScreen() {
 function ProductsContent() {
   const { session, ready, endSession: handleUnauthorized } = useRequireSession();
   const toast = useToast();
-  const [products, setProducts] = useState<Product[]>([]);
+  const [result, setResult] = useState<ProductPage | null>(null);
+  const [categoryTree, setCategoryTree] = useState<CategoryNode[]>([]);
+  /** Descarta respuestas viejas si se cambia de filtro antes de que lleguen. */
+  const latestRequest = useRef(0);
   const [rejected, setRejected] = useState<RejectedRow[]>([]);
   const [discarding, setDiscarding] = useState(false);
-  /** Momento de la última carga: sirve de "hoy" para "Actualizados (7 días)" y el filtro de fecha. */
-  const [loadedAt, setLoadedAt] = useState(0);
   const [loading, setLoading] = useState(true);
   /** Solo para cuando el listado no se puede cargar; el resto de errores salen como avisos. */
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -98,24 +91,55 @@ function ProductsContent() {
   }
 
   const token = session?.token;
+  const debouncedSearch = useDebounced(search.trim());
   const isAdmin = session?.role === "admin";
 
+  // La API resuelve búsqueda, filtros, orden y paginación.
   const load = useCallback(async () => {
     if (!token) return;
+    const request = ++latestRequest.current;
     setLoading(true);
     setLoadError(null);
     try {
-      const [list, pending] = await Promise.all([api.listProducts(token), api.listRejectedRows(token)]);
-      setProducts(list);
+      const [data, pending] = await Promise.all([
+        api.searchProducts(token, {
+          search: debouncedSearch,
+          categoryCode: category,
+          subCategoryCode: subCategory,
+          addedWithinDays: dateRange,
+          sort: sort.key,
+          dir: sort.dir,
+          page,
+          pageSize: PAGE_SIZE,
+        }),
+        api.listRejectedRows(token),
+      ]);
+      if (request !== latestRequest.current) return;
+      // La página quedó vacía (por ejemplo al eliminar su único producto): se va a la última.
+      if (data.items.length === 0 && data.total > 0) return setPage(Math.ceil(data.total / PAGE_SIZE));
+      setResult(data);
       setRejected(pending);
-      setLoadedAt(Date.now());
     } catch (e) {
       if (e instanceof ApiError && e.status === 401) return handleUnauthorized();
-      setLoadError(e instanceof Error ? e.message : "No se pudo cargar el listado.");
+      if (request === latestRequest.current) setLoadError(e instanceof Error ? e.message : "No se pudo cargar el listado.");
     } finally {
-      setLoading(false);
+      if (request === latestRequest.current) setLoading(false);
+    }
+  }, [token, debouncedSearch, category, subCategory, dateRange, sort, page, handleUnauthorized]);
+
+  const loadTree = useCallback(async () => {
+    if (!token) return;
+    try {
+      setCategoryTree(await loadCategoryTree(token));
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 401) handleUnauthorized();
     }
   }, [token, handleUnauthorized]);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    void loadTree();
+  }, [loadTree]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -135,7 +159,7 @@ function ProductsContent() {
       // La fila se marca para animar su salida y recién después sale de la lista; las demás suben.
       setExitingId(product.id);
       await new Promise((resolve) => setTimeout(resolve, 50));
-      setProducts((current) => current.filter((p) => p.id !== product.id));
+      setResult((current) => current && { ...current, items: current.items.filter((p) => p.id !== product.id) });
       void load();
     } catch (e) {
       if (e instanceof ApiError && e.status === 401) return handleUnauthorized();
@@ -195,7 +219,7 @@ function ProductsContent() {
     try {
       const summary = await api.loadCsv();
       toast.success(`CSV cargado: ${summary.products.total} productos (${summary.products.inserted} nuevos).`);
-      await load();
+      await Promise.all([load(), loadTree()]);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "No se pudo cargar el CSV.");
     } finally {
@@ -203,31 +227,12 @@ function ProductsContent() {
     }
   }
 
-  // --- Datos derivados: resumen, opciones de filtro, filtrado y orden ---
-  const categories = useMemo(() => [...new Set(products.map((p) => p.categoryCode))].sort(), [products]);
-  const subCategories = useMemo(
-    () =>
-      [...new Set(products.filter((p) => !category || p.categoryCode === category).map((p) => p.subCategoryCode))].sort(),
-    [products, category],
-  );
-
-  const filtered = useMemo(() => {
-    const term = search.trim().toLowerCase();
-    const since = dateRange ? loadedAt - Number(dateRange) * DAY_MS : null;
-    return products
-      .filter(
-        (p) =>
-          (!term || p.upcDescription.toLowerCase().includes(term) || p.upcCode.includes(term)) &&
-          (!category || p.categoryCode === category) &&
-          (!subCategory || p.subCategoryCode === subCategory) &&
-          (since === null || Date.parse(p.dateAdded) >= since),
-      )
-      .sort((a, b) => compareProducts(a, b, sort));
-  }, [products, search, category, subCategory, dateRange, loadedAt, sort]);
-
-  const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-  const currentPage = Math.min(page, pageCount);
-  const pageItems = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
+  const categories = categoryTree.map((c) => c.code);
+  const subCategories = categoryTree.filter((c) => !category || c.code === category).flatMap((c) => c.subCategories);
+  const pageItems = result?.items ?? [];
+  const total = result?.total ?? 0;
+  const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const filtering = Boolean(debouncedSearch || category || subCategory || dateRange);
 
   // Cada cambio de filtro vuelve a la primera página.
   function changeFilter(set: (value: string) => void) {
@@ -333,21 +338,21 @@ function ProductsContent() {
             <FilterChip label="Fecha de alta" value={dateRange} onChange={changeFilter(setDateRange)} options={DATE_OPTIONS} />
           </div>
           <p className="text-[13px] tabular-nums text-fg-muted" aria-live="polite">
-            Mostrando {pageItems.length} de {filtered.length}
+            Mostrando {pageItems.length} de {total}
           </p>
         </div>
 
         <ProductsTable
           products={pageItems}
-          loading={loading && products.length === 0}
+          loading={loading && result === null}
           emptyMessage={
-            products.length === 0 ? "No hay productos en el catálogo." : "Ningún producto coincide con la búsqueda o los filtros."
+            filtering ? "Ningún producto coincide con la búsqueda o los filtros." : "No hay productos en el catálogo."
           }
           canEdit={isAdmin}
           onView={(product) => openDialog({ type: "detail", product })}
           onEdit={(product) => openDialog({ type: "form", product })}
           onDelete={(product) => openDialog({ type: "delete", product })}
-          page={currentPage}
+          page={page}
           pageCount={pageCount}
           onPageChange={setPage}
           sort={sort}

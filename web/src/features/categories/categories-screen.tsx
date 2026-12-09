@@ -3,34 +3,26 @@
 import { useEffect, useState } from "react";
 import { Badge } from "@/components/badge";
 import { AppShell } from "@/components/app-shell";
-import { api, ApiError } from "@/lib/api";
+import { ApiError } from "@/lib/api";
+import { loadCategoryTree, type CategoryNode } from "@/lib/category-tree";
+import { useDebounced } from "@/lib/use-debounced";
 import { useRequireSession } from "@/lib/use-require-session";
-
-type CategoryRow = { code: string; subCategories: string[] };
 
 const th = "px-5 py-3 text-left text-[12px] font-semibold text-fg-muted";
 
 /** Consulta de solo lectura de categorías y subcategorías (admin y manager). */
 export function CategoriesScreen() {
   const { session, ready, endSession } = useRequireSession();
-  const [rows, setRows] = useState<CategoryRow[] | null>(null);
+  const [rows, setRows] = useState<CategoryNode[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const token = session?.token;
+  const query = useDebounced(search.trim());
 
   useEffect(() => {
     if (!token) return;
     let cancelled = false;
-    async function load(currentToken: string) {
-      const categories = await api.listCategories(currentToken);
-      return Promise.all(
-        categories.map(async ({ code }) => ({
-          code,
-          subCategories: (await api.listSubCategories(currentToken, code)).map((s) => s.code),
-        })),
-      );
-    }
-    load(token)
+    loadCategoryTree(token, query)
       .then((result) => !cancelled && setRows(result))
       .catch((e) => {
         if (cancelled) return;
@@ -40,15 +32,11 @@ export function CategoriesScreen() {
     return () => {
       cancelled = true;
     };
-  }, [token, endSession]);
+  }, [token, query, endSession]);
 
   if (!ready || !session) return <p className="p-8 text-sm text-fg-muted">Cargando…</p>;
 
-  const term = search.trim().toLowerCase();
-  const filtered = (rows ?? []).filter(
-    (row) => !term || [row.code, ...row.subCategories].some((code) => code.toLowerCase().includes(term)),
-  );
-  const message = error ? null : rows === null ? "Cargando…" : filtered.length === 0 ? "No hay categorías que mostrar." : null;
+  const message = error ? null : rows === null ? "Cargando…" : rows.length === 0 ? "No hay categorías que mostrar." : null;
 
   return (
     <AppShell
@@ -93,7 +81,7 @@ export function CategoriesScreen() {
                   </td>
                 </tr>
               )}
-              {filtered.map((row) => (
+              {(rows ?? []).map((row) => (
                 <tr key={row.code} className="border-t border-subtle hover:bg-row-hover">
                   <td className="px-5 py-4 text-[14px] font-semibold text-fg">{row.code}</td>
                   <td className="px-5 py-4">

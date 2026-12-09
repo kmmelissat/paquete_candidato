@@ -100,6 +100,7 @@ curl http://localhost:3000/products \
 |---|---|---|---|
 | GET | `/auth/login?username=&password=` | No | — |
 | GET | `/products`, `/products/:id` | Bearer | admin, manager |
+| GET | `/products?search=&categoryCode=&subCategoryCode=&addedWithinDays=&sort=&dir=&page=&pageSize=` | Bearer | admin, manager |
 | POST | `/products` | `token` en el body | admin |
 | PUT / PATCH | `/products/:id` | `token` en el body | admin |
 | GET | `/products/:id/delete` | Bearer | admin |
@@ -176,6 +177,8 @@ Detalle en [ia/planes/02-politica-de-carga-del-csv.md](ia/planes/02-politica-de-
 | CORS abierto | Cualquier origen puede llamar a la API | Lista de orígenes permitidos |
 
 ### Otras decisiones
+
+- Búsqueda, filtros, orden y paginación se resuelven en la API. `GET /products` sin parámetros sigue devolviendo el catálogo completo (lo usa la verificación de UPC repetido que pide HU-02 #5).
 
 - Se agregaron `DELETE /products/:id` y la opción de enviar `Authorization: Bearer` al crear, editar y eliminar, sin quitar lo que pide el enunciado.
 - Para eliminar, el Front usa `DELETE /products/:id` con el `token` en el body (sección 7). `GET /products/:id/delete` (sección 9) sigue disponible, pero un `GET` no puede llevar body desde el navegador: su token va en `Authorization: Bearer`.

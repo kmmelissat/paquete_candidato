@@ -12,6 +12,24 @@ export interface Product {
   modifiedBy: string;
 }
 
+export interface ProductQuery {
+  search: string;
+  categoryCode: string;
+  subCategoryCode: string;
+  addedWithinDays: string;
+  sort: string;
+  dir: "asc" | "desc";
+  page: number;
+  pageSize: number;
+}
+
+export interface ProductPage {
+  items: Product[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
 export interface Category {
   code: string;
 }
