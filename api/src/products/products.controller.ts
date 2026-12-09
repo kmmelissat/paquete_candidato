@@ -1,8 +1,9 @@
-import { Body, Controller, Delete, Get, Param, ParseIntPipe, Patch, Post, Put, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Patch, Post, Put, Req, UseGuards } from '@nestjs/common';
 import { AuthGuard, type AuthenticatedRequest } from '../auth/auth.guard.js';
 import { Roles } from '../auth/roles.decorator.js';
 import { RolesGuard } from '../auth/roles.guard.js';
 import { ProductBodyDto } from './dto/product-body.dto.js';
+import { ProductIdPipe } from './product-id.pipe.js';
 import { ProductsService } from './products.service.js';
 
 /** Consultar: admin y manager. Crear, editar y eliminar: solo admin (403 para manager). */
@@ -17,7 +18,7 @@ export class ProductsController {
   }
 
   @Get(':id')
-  findOne(@Param('id', ParseIntPipe) id: number) {
+  findOne(@Param('id', ProductIdPipe) id: number) {
     return this.products.findOne(id);
   }
 
@@ -29,27 +30,27 @@ export class ProductsController {
 
   @Put(':id')
   @Roles('admin')
-  update(@Param('id', ParseIntPipe) id: number, @Body() dto: ProductBodyDto, @Req() req: AuthenticatedRequest) {
+  update(@Param('id', ProductIdPipe) id: number, @Body() dto: ProductBodyDto, @Req() req: AuthenticatedRequest) {
     return this.products.update(id, dto, req.user);
   }
 
   @Patch(':id')
   @Roles('admin')
-  patch(@Param('id', ParseIntPipe) id: number, @Body() dto: ProductBodyDto, @Req() req: AuthenticatedRequest) {
+  patch(@Param('id', ProductIdPipe) id: number, @Body() dto: ProductBodyDto, @Req() req: AuthenticatedRequest) {
     return this.products.update(id, dto, req.user);
   }
 
   /** Lo exige el enunciado (se usa desde un enlace de la tabla). Un GET que borra no es buena práctica: ver DELETE. */
   @Get(':id/delete')
   @Roles('admin')
-  removeFromLink(@Param('id', ParseIntPipe) id: number) {
+  removeFromLink(@Param('id', ProductIdPipe) id: number) {
     return this.products.remove(id);
   }
 
   /** Alternativa REST estándar al GET anterior. */
   @Delete(':id')
   @Roles('admin')
-  remove(@Param('id', ParseIntPipe) id: number) {
+  remove(@Param('id', ProductIdPipe) id: number) {
     return this.products.remove(id);
   }
 }
