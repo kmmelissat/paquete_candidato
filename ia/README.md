@@ -16,6 +16,7 @@
 9. **Paso 7: animaciones, orden de commits, layout de la aplicación, interruptor de tema y ajuste del movimiento de la tabla** → [prompts/08-animaciones-layout-y-tema.md](prompts/08-animaciones-layout-y-tema.md) y [planes/04-front-y-sistema-de-diseno.md](planes/04-front-y-sistema-de-diseno.md).
 10. **Paso 8: revisión contra el PDF, README, `/health` y filas del CSV con error** → [prompts/09-revision-final-health-y-filas-con-error.md](prompts/09-revision-final-health-y-filas-con-error.md).
 11. **Paso 9: auditoría por secciones del PDF y correcciones** → [prompts/10-auditoria-por-secciones-y-correcciones.md](prompts/10-auditoria-por-secciones-y-correcciones.md).
+12. **Paso 10: limpieza, modo claro/oscuro y búsqueda en el backend** → [prompts/11-limpieza-tema-y-busqueda-en-backend.md](prompts/11-limpieza-tema-y-busqueda-en-backend.md).
 
 **Regla de trabajo fijada por el desarrollador:** la IA no hace `git commit` ni `git push` sin avisar y recibir confirmación; el historial de commits lo controla el desarrollador.
 
@@ -78,5 +79,8 @@ Prompts en [prompts/](prompts/), planes en [planes/](planes/).
 | Eliminar desde la pantalla con `GET /products/:id/delete` | **Modificado** | La sección 7 pide el token en el body al eliminar. La IA recomendó dejarlo como estaba; el desarrollador decidió usar `DELETE`. |
 | Idempotencia de la carga basada solo en el UPC | **Error de la IA, corregido** | Editar un UPC y recargar duplicaba el producto, y los eliminados reaparecían. Ahora se guarda una huella por línea importada; el `Id` de origen no servía porque el CSV lo reutiliza. |
 | Cumplimiento de HU-01 #3 ("todas las filas tal como vienen") | **Desviación consciente** | Choca con el UPC único de 12 dígitos y con la subcategoría de su categoría. Se documentó en el README. |
+| Búsqueda, filtros, orden y paginación en el navegador | **Descartado (decisión del desarrollador)** | Deben resolverse en la API. `GET /products` sin parámetros sigue devolviendo todo, como pide el enunciado. |
+| Bordes de controles con contraste 3:1 | **No aplicado** | Los colores de borde del brief quedan cerca de 1.3:1; se respetaron los valores pedidos. |
+| Prueba automatizada en navegador sin comprobar qué API respondía | **Error de la IA, corregido** | El puerto 3000 estaba ocupado y la prueba escribió en la base real. Se avisó y se deshizo: un producto y dos filas marcadas. |
 
 > Este documento se actualiza al cerrar cada hito.
