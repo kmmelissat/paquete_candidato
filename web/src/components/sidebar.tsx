@@ -14,6 +14,7 @@ import {
   UsersIcon,
 } from "@/components/icons";
 import { Logo } from "@/components/logo";
+import { ThemeRow } from "@/components/theme-toggle";
 
 type NavItem = { label: string; icon: ReactNode; href?: string };
 
@@ -123,7 +124,10 @@ export function Sidebar({ activeHref, user, onSignOut, onClose }: SidebarProps) 
       </nav>
 
       <div className="space-y-3 border-t border-white/14 p-3">
-        <NavGroup items={FOOTER_NAV} activeHref={activeHref} onNavigate={onClose} />
+        <div className="space-y-1">
+          <NavGroup items={FOOTER_NAV} activeHref={activeHref} onNavigate={onClose} />
+          <ThemeRow />
+        </div>
         {user && (
           <div className="flex items-center gap-3 rounded-[12px] bg-white/8 p-3">
             <span

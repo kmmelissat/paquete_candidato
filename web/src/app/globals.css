@@ -120,3 +120,28 @@ body {
     transform: none;
   }
 }
+
+/*
+ * Logo que cambia con el tema sin JavaScript: se renderizan las dos versiones y el CSS muestra la que toca
+ * (sigue al sistema, y data-theme="light" | "dark" lo sobrescribe). Así no hay parpadeo al cargar.
+ */
+.logo-for-dark {
+  display: none;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .logo-for-dark {
+    display: block;
+  }
+  :root:not([data-theme="light"]) .logo-for-light {
+    display: none;
+  }
+}
+
+:root[data-theme="dark"] .logo-for-dark {
+  display: block;
+}
+
+:root[data-theme="dark"] .logo-for-light {
+  display: none;
+}
