@@ -1,26 +1,92 @@
 @import "tailwindcss";
 
+/*
+ * Design system "Catálogo UPC" — tokens.
+ * Modo claro/oscuro con light-dark(): por defecto sigue la preferencia del sistema;
+ * un atributo data-theme="light" | "dark" en <html> la sobrescribe (interruptor manual).
+ */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  color-scheme: light dark;
+
+  --bg-page: light-dark(#f5f6f8, #0e1116);
+  --bg-surface: light-dark(#ffffff, #161a21);
+  --bg-subtle: light-dark(#eceef1, #232831);
+  --text-primary: light-dark(#161a21, #f5f6f8);
+  --text-secondary: light-dark(#646c79, #c3c8d0);
+  --border: light-dark(#dde0e5, #232831);
+
+  --brand-primary: light-dark(#1e3a5f, #8fa9c9);
+  --brand-hover: light-dark(#172f4d, #d5e1ef);
+  --brand-subtle: light-dark(#eaf0f7, #0e1b2e);
+  --brand-on-subtle: light-dark(#12253d, #8fa9c9);
+  /* Texto sobre fondos de marca / peligro (blanco en claro, oscuro en modo oscuro: mantiene contraste AA). */
+  --on-brand: light-dark(#ffffff, #0e1116);
+  --on-danger: light-dark(#ffffff, #0e1116);
+
+  /* Ocre: solo detalle decorativo; como texto sobre blanco no cumple contraste AA. */
+  --accent: #c58b3c;
+  --success: light-dark(#2e7d4f, #8cc7a3);
+  --danger: light-dark(#b83a3a, #e39a9a);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-plus-jakarta), system-ui, sans-serif;
+
+  --color-page: var(--bg-page);
+  --color-surface: var(--bg-surface);
+  --color-subtle: var(--bg-subtle);
+  --color-fg: var(--text-primary);
+  --color-fg-muted: var(--text-secondary);
+  --color-line: var(--border);
+  --color-brand: var(--brand-primary);
+  --color-brand-hover: var(--brand-hover);
+  --color-brand-subtle: var(--brand-subtle);
+  --color-brand-on-subtle: var(--brand-on-subtle);
+  --color-on-brand: var(--on-brand);
+  --color-on-danger: var(--on-danger);
+  --color-accent: var(--accent);
+  --color-success: var(--success);
+  --color-danger: var(--danger);
+
+  /* Radios: 8, 10 (botones/inputs), 14, 18 (cards). */
+  --radius-sm: 8px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 18px;
+
+  /* Escala tipográfica (tamaño / interlínea / peso). */
+  --text-display: 2.5rem;
+  --text-display--line-height: 2.75rem;
+  --text-display--font-weight: 700;
+  --text-h1: 1.625rem;
+  --text-h1--line-height: 2rem;
+  --text-h1--font-weight: 700;
+  --text-h2: 1.25rem;
+  --text-h2--line-height: 1.75rem;
+  --text-h2--font-weight: 600;
+  --text-body: 0.875rem;
+  --text-body--line-height: 1.25rem;
+  --text-body--font-weight: 400;
+  --text-label: 0.75rem;
+  --text-label--line-height: 1rem;
+  --text-label--font-weight: 600;
+  --text-caption: 0.75rem;
+  --text-caption--line-height: 1rem;
+  --text-caption--font-weight: 400;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
+/* Espaciado: la escala base de Tailwind (4px) ya cubre 4, 8, 12, 16, 24, 32 y 48 (p-1, p-2, p-3, p-4, p-6, p-8, p-12). */
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--bg-page);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
 }
