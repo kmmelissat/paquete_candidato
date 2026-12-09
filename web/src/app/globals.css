@@ -25,6 +25,17 @@
 
   /* Ocre: solo detalle decorativo; como texto sobre blanco no cumple contraste AA. */
   --accent: #c58b3c;
+
+  /*
+   * Tokens de movimiento. Reglas: nada por encima de 300 ms; las salidas duran ~70 % de la entrada;
+   * nunca ease-in para entradas ni linear (salvo spinners); se anima solo transform y opacity.
+   */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1); /* entradas y casi todo: arranque rápido, aterrizaje suave */
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1); /* elementos que ya están en pantalla y se mueven */
+  --dur-press: 120ms;
+  --dur-fast: 150ms;
+  --dur-base: 200ms;
+  --dur-slow: 280ms;
   --success: light-dark(#2e7d4f, #8cc7a3);
   --danger: light-dark(#b83a3a, #e39a9a);
 }
@@ -35,6 +46,15 @@
 
 :root[data-theme="dark"] {
   color-scheme: dark;
+}
+
+/* El hover de Tailwind solo aplica con un puntero que realmente puede pasar por encima (no en táctil). */
+@custom-variant hover {
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      @slot;
+    }
+  }
 }
 
 @theme inline {
@@ -58,6 +78,7 @@
 
   /* Curva ease-out fuerte para la interfaz (más ágil que la `ease-out` por defecto). */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
 
   /* Radios: 8, 10 (botones/inputs), 14, 18 (cards). */
   --radius-sm: 8px;
@@ -99,10 +120,27 @@ body {
  * presionar con scale(0.97). El hover de Tailwind ya solo aplica en dispositivos con hover real.
  */
 @layer base {
+  button,
+  a {
+    /* Anillo de foco siempre presente pero transparente: así solo cambia de color y aparece con transición. */
+    outline: 2px solid transparent;
+    outline-offset: 2px;
+  }
+
+  button:focus-visible,
+  a:focus-visible {
+    outline-color: var(--brand-primary);
+  }
+
   button {
-    transition-property: background-color, color, border-color, opacity, transform;
-    transition-duration: 160ms;
+    transition-property: background-color, color, border-color, opacity, outline-color, transform;
+    transition-duration:
+      var(--dur-fast), var(--dur-fast), var(--dur-fast), var(--dur-fast), var(--dur-fast), var(--dur-press);
     transition-timing-function: var(--ease-out);
+  }
+
+  a {
+    transition: outline-color var(--dur-fast) var(--ease-out);
   }
 
   button:not(:disabled):active {
@@ -144,4 +182,111 @@ body {
 
 :root[data-theme="dark"] .logo-for-light {
   display: none;
+}
+
+/*
+ * Entrada y salida de diálogos y listas desplegables (Radix expone data-state="open" | "closed").
+ * Solo opacity y transform; la entrada usa ease-out fuerte (--dur-base) y la salida dura ~70 % de la entrada, también con ease-out (nunca ease-in).
+ * Los desplegables nacen desde su disparador (transform-origin), no desde el centro.
+ */
+@keyframes ui-overlay-in {
+  from { opacity: 0; }
+}
+@keyframes ui-overlay-out {
+  to { opacity: 0; }
+}
+@keyframes ui-dialog-in {
+  from { opacity: 0; transform: translateY(4px) scale(0.96); }
+}
+@keyframes ui-dialog-out {
+  to { opacity: 0; transform: scale(0.98); }
+}
+@keyframes ui-popover-in {
+  from { opacity: 0; transform: scale(0.95); }
+}
+@keyframes ui-popover-out {
+  to { opacity: 0; transform: scale(0.95); }
+}
+
+.ui-overlay[data-state="open"] { animation: ui-overlay-in var(--dur-fast) var(--ease-out); }
+.ui-overlay[data-state="closed"] { animation: ui-overlay-out calc(var(--dur-fast) * 0.7) var(--ease-out) forwards; }
+
+.ui-dialog[data-state="open"] { animation: ui-dialog-in var(--dur-base) var(--ease-out); }
+.ui-dialog[data-state="closed"] { animation: ui-dialog-out calc(var(--dur-base) * 0.7) var(--ease-out) forwards; }
+
+.ui-popover {
+  transform-origin: var(--radix-select-content-transform-origin, var(--radix-dropdown-menu-content-transform-origin, top));
+}
+.ui-popover[data-state="open"] { animation: ui-popover-in var(--dur-fast) var(--ease-out); }
+.ui-popover[data-state="closed"] { animation: ui-popover-out 100ms var(--ease-out) forwards; }
+
+/* Movimiento reducido: sin transform, solo un fundido de 100 ms. */
+@media (prefers-reduced-motion: reduce) {
+  .ui-dialog[data-state="open"], .ui-popover[data-state="open"] {
+    animation-name: ui-overlay-in;
+    animation-duration: 100ms;
+  }
+  .ui-dialog[data-state="closed"], .ui-popover[data-state="closed"] {
+    animation-name: ui-overlay-out;
+    animation-duration: 100ms;
+  }
+}
+
+/* Aparición única del cuerpo de la tabla al llegar los datos. */
+.ui-fade-in { animation: ui-overlay-in 150ms var(--ease-out); }
+
+/* Fundido breve del campo de subcategoría cuando se reinicia al cambiar la categoría. */
+@keyframes ui-fade-reset {
+  from { opacity: 0.35; }
+}
+.ui-fade-reset { animation: ui-fade-reset 120ms var(--ease-out); }
+
+/* Resaltado de una fila recién creada o editada: navy al 8 % que se desvanece en 800 ms. */
+@keyframes ui-row-flash {
+  from { background-color: color-mix(in srgb, var(--brand-primary) 8%, transparent); }
+}
+.ui-row-flash { animation: ui-row-flash 800ms var(--ease-out); }
+
+/* Skeleton: el brillo es un degradado que se desplaza con transform (no repinta el fondo). */
+.ui-skeleton {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--bg-subtle);
+}
+.ui-skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--bg-surface) 30%, transparent), transparent);
+  animation: ui-shimmer 1400ms var(--ease-in-out) infinite;
+}
+@keyframes ui-shimmer {
+  to { transform: translateX(100%); }
+}
+
+/* Botón ••• de cada fila: oculto hasta pasar por la fila solo con puntero fino; en táctil siempre visible. */
+@media (hover: hover) and (pointer: fine) {
+  .ui-row-actions { opacity: 0; transition: opacity var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out); }
+  tr:hover .ui-row-actions,
+  .ui-row-actions:focus-visible,
+  .ui-row-actions[data-state="open"] { opacity: 1; }
+}
+
+/* Avisos (toasts): entran con translateY(8px) + opacidad en 200 ms y salen en 150 ms. */
+@keyframes ui-toast-in {
+  from { opacity: 0; transform: translateY(8px); }
+}
+@keyframes ui-toast-out {
+  to { opacity: 0; transform: translateY(4px); }
+}
+.ui-toast[data-state="open"] { animation: ui-toast-in var(--dur-base) var(--ease-out); }
+.ui-toast[data-state="closed"] { animation: ui-toast-out 150ms var(--ease-out) forwards; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-fade-reset, .ui-fade-in { animation: none; }
+  .ui-skeleton::after { animation: none; }
+  .ui-toast[data-state="open"], .ui-toast[data-state="closed"] { animation-duration: 100ms; }
+  .ui-toast[data-state="open"] { animation-name: ui-overlay-in; }
+  .ui-toast[data-state="closed"] { animation-name: ui-overlay-out; }
 }
