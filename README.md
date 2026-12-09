@@ -143,7 +143,15 @@ npm test        # Jest: reglas de productos, autenticación, roles y carga del C
 
 ### Carga del CSV
 
-El enunciado pide cargar todas las filas "tal como vienen", pero también exige un UPC único, numérico y de 12 dígitos. Algunas filas no pueden cumplir ambas cosas. La política es:
+**Desviación consciente de HU-01 #3.** El enunciado pide cargar todas las filas "tal como vienen". No es posible cumplirlo junto con *"UpcCode es único en todo el catálogo"*, el UPC como número de 12 dígitos guardado en un campo numérico y *"La SubCategoría de un producto debe pertenecer a la Categoría indicada"*.
+
+Priorizamos la integridad del catálogo sin perder información. De 120 filas:
+
+- **113** entran como productos (6 de ellas con correcciones, detalladas en el resumen de carga).
+- **6** se conservan con su texto original y el motivo, para corregirlas o descartarlas desde el Front: 1 UPC duplicado, 3 UPC inválidos, 1 subcategoría de otra categoría y 1 sin subcategoría.
+- **1** es copia exacta de otra línea y no se vuelve a insertar.
+
+La política es:
 
 - **Normalizar lo que no requiere adivinar:** espacios, mayúsculas en los códigos, fecha `dd/MM/yyyy HH:mm` (se asume UTC), comas sin comillas en la descripción y categoría vacía deducible desde la subcategoría.
 - **Rechazar lo irrecuperable sin perderlo:** la fila original y el motivo se guardan en la tabla `rejected_rows`.
