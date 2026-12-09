@@ -11,10 +11,6 @@ export class EnvironmentVariables {
   @IsNotEmpty()
   DATABASE_URL!: string;
 
-  @IsString()
-  @IsNotEmpty()
-  JWT_SECRET!: string;
-
   /** Crea/actualiza las tablas desde las entidades (mecanismo del ORM; sin archivos de migración). */
   @IsBoolean()
   DB_SYNCHRONIZE: boolean = true;
