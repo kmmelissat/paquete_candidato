@@ -84,9 +84,15 @@ export function planLoad(rows: CsvRow[]): LoadPlan {
     const tail = f.slice(f.length - COLUMNS_AFTER_DESCRIPTION);
     const description = row.fields.slice(1, row.fields.length - COLUMNS_AFTER_DESCRIPTION).join(',').trim();
     if (f.length > 9) notes.push('descripción con coma sin comillas: se volvió a unir');
-    const [upc, category, subCategory, dateAdded, updatedDate, addedBy, modifiedBy] = tail as [
+    const [upc, rawCategory, rawSubCategory, dateAdded, updatedDate, addedBy, modifiedBy] = tail as [
       string, string, string, string, string, string, string,
     ];
+    // Los códigos de categoría son en mayúsculas: "lac-yog" y "LAC-YOG" son el mismo código (error solo de formato).
+    const category = rawCategory.toUpperCase();
+    const subCategory = rawSubCategory.toUpperCase();
+    if (category !== rawCategory || subCategory !== rawSubCategory) {
+      notes.push(`códigos en minúsculas ("${rawCategory}", "${rawSubCategory}"): se pasaron a mayúsculas`);
+    }
     candidates.push({
       row, sourceIdRaw, description, upc, category, subCategory, dateAdded, updatedDate, addedBy, modifiedBy, notes,
     });

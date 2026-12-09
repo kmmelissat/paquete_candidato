@@ -11,6 +11,7 @@
 4. **Revisión humana** de cada hito contra el PDF antes de seguir (auditoría de cumplimiento).
 5. **Paso 1: configuración y conexión a PostgreSQL** (variables validadas, CORS, TypeORM) → [prompts/03-configuracion-y-conexion-bd.md](prompts/03-configuracion-y-conexion-bd.md).
 6. **Paso 2: modelo y carga del CSV** (HU-01) → [prompts/04-modelo-y-carga-del-csv.md](prompts/04-modelo-y-carga-del-csv.md) y [planes/02-politica-de-carga-del-csv.md](planes/02-politica-de-carga-del-csv.md).
+7. **Paso 3: autenticación y roles** (HU-03, HU-04) y **Paso 4: CRUD de productos y consulta de categorías** (HU-02) → [prompts/05-auth-y-crud-de-productos.md](prompts/05-auth-y-crud-de-productos.md) y [planes/03-contrato-de-api-y-decisiones.md](planes/03-contrato-de-api-y-decisiones.md).
 
 **Regla de trabajo fijada por el desarrollador:** la IA no hace `git commit` ni `git push` sin avisar y recibir confirmación; el historial de commits lo controla el desarrollador.
 
@@ -22,8 +23,8 @@ Prompts en [prompts/](prompts/), planes en [planes/](planes/).
 |---|---|---|
 | Análisis del PDF con requisitos y riesgos | **Aceptado** | Verificado contra el PDF; el texto se extrajo con `pypdf` porque no había `pdftotext`. |
 | Hallazgo de 11 tipos de problemas en `productos.csv` | **Aceptado, verificado** | Se revisó fila por fila con un script; son datos del CSV, no suposiciones. |
-| Recomendación de normalizar lo seguro y rechazar lo irrecuperable en la carga | **Pendiente de decisión** | El enunciado dice "cargar todas las filas tal como vienen", pero también exige UPC único de 12 dígitos; hay conflicto. |
-| Scaffold de NestJS con Vitest | **Pendiente** | El extra HU-E1 pide Jest; se decidirá si se cambia. |
+| Recomendación de normalizar lo seguro y rechazar lo irrecuperable en la carga | **Modificado y decidido** | El enunciado dice "cargar todas las filas tal como vienen", pero también exige UPC único de 12 dígitos; hay conflicto. Se decidió: normalizar lo seguro y mandar el resto a una tabla de cuarentena (ver filas de abajo). |
+| Scaffold de NestJS con Vitest | **Modificado** | El extra HU-E1 pide Jest explícitamente; se migró a Jest (ESM con ts-jest) y se actualizó `api/AGENTS.md` para que la IA no siga las instrucciones de Vitest. |
 | `npm i` de la API falló con error de npm (`edgesOut`) | **Modificado** | Se resolvió con `--legacy-peer-deps`; se verificó que `nest build` compila. |
 | Skills/carpetas `.claude` y `.agents` que generaron los scaffolds | **Descartado** | Ruido ajeno a la prueba; se añadieron al `.gitignore`. |
 | Contenido de las guías de buenas prácticas pegadas por el usuario | **Modificado** | Se adaptaron al proyecto y se marcó que el contrato del enunciado (token en body, secreto desde el cliente, contraseñas legibles, delete por GET) prevalece sobre la práctica ideal, documentándolo como decisión. |
@@ -43,5 +44,14 @@ Prompts en [prompts/](prompts/), planes en [planes/](planes/).
 | Cuarentena que acumula filas viejas entre cargas | **Modificado** | La IA usaba upsert por línea y dejaba filas obsoletas (la del Id 50 quedó tras corregir la regla). Ahora la tabla se reemplaza completa en cada carga, dentro de la transacción. |
 | Reescribir productos existentes al recargar el CSV | **Descartado** | `ON CONFLICT DO NOTHING`: recargar no duplica ni pisa ediciones hechas desde la API. |
 | Segundo `productos.csv` en la raíz (copia para comparar) | **Descartado** | Era idéntico a `data/productos.csv`; el desarrollador lo borró. |
+
+| Fila Id 108 con `lac` / `lac-yog` en minúsculas | **Hallazgo tardío, corregido** | La IA no la había visto en la revisión manual del CSV. Se notó al probar `GET /categories`, que devolvió una categoría `lac` al lado de `LAC`: la carga había creado una categoría y subcategoría fantasma. Es un error solo de formato, así que se normalizan los códigos a mayúsculas (con test). El catálogo se regeneró: **5 categorías, 17 subcategorías, 113 productos**. |
+| Vaciar `products`, `subcategories` y `categories` y recargar | **Aceptado** | Son datos derivados del CSV y reproducibles con `npm run load`; era la forma más limpia de eliminar la categoría fantasma y dejar los Ids sin saltos. No se tocó `users`. |
+| Arreglar los puntos inseguros del enunciado (contraseñas legibles, secreto JWT desde el Front, token sin expiración, token en el body, delete por GET, 500 con detalle) | **Descartado en su mayoría** | Cada uno es una condición explícita del enunciado y cambiarlos incumple criterios de aceptación. Se implementan tal cual y se documentan los riesgos. Decisión del desarrollador sobre una propuesta de la IA. |
+| Mejoras compatibles con el enunciado | **Aceptado** | (1) Aceptar `Authorization: Bearer` además del `token` en el body en crear/editar/eliminar; (2) agregar `DELETE /products/:id` además de `GET /products/:id/delete`; (3) detalle del error 500 configurable con `EXPOSE_ERROR_DETAILS`. Ninguna rompe lo que pide el enunciado. |
+| `GET /products/:id/delete` sin cuerpo, pero el enunciado pide el token en el body | **Resuelto con criterio** | Un GET no lleva body, así que el token de ese enlace viaja en `Authorization: Bearer`. Por eso el guard acepta ambas formas. |
+| Dos mensajes iguales para un campo faltante (`@IsString` + `@IsNotEmpty`) | **Modificado** | Se afinaron los mensajes y se activó `stopAtFirstError` para devolver un solo mensaje por campo. |
+| Primer test de login falló | **Error de la IA, corregido** | El test intentaba decodificar también la firma del JWT como JSON. Era un error del test, no del código. |
+| Avisos de lint por `...` sobre instancias de clase en los mocks | **Corregido** | Se cambió por `Object.assign({}, …)`. |
 
 > Este documento se actualiza al cerrar cada hito.
