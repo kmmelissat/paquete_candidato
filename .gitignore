@@ -10,3 +10,4 @@ api/.agents/
 api/.claude/
 web/.agents/
 web/.claude/
+*.tsbuildinfo
