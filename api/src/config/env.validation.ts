@@ -11,6 +11,10 @@ export class EnvironmentVariables {
   @IsNotEmpty()
   DATABASE_URL!: string;
 
+  /** Incluye el mensaje técnico completo en los errores 500 (lo pide el enunciado, HU-02 #10). */
+  @IsBoolean()
+  EXPOSE_ERROR_DETAILS: boolean = true;
+
   /** Crea/actualiza las tablas desde las entidades (mecanismo del ORM; sin archivos de migración). */
   @IsBoolean()
   DB_SYNCHRONIZE: boolean = true;
