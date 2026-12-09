@@ -4,3 +4,7 @@ dist/
 coverage/
 .DS_Store
 *.log
+
+# agent skills generados por scaffolds
+.agents/
+.claude/
