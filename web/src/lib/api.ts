@@ -1,0 +1,66 @@
+import { API_URL, JWT_SECRET } from './config';
+import type { Category, LoadSummary, Product, ProductPayload, SubCategory } from './types';
+
+/** Error de la API con su código HTTP y los mensajes que devolvió (uno por campo en validaciones 400). */
+export class ApiError extends Error {
+  constructor(
+    public readonly status: number,
+    public readonly messages: string[],
+  ) {
+    super(messages.join(' · '));
+  }
+}
+
+interface RequestOptions {
+  method?: 'GET' | 'POST' | 'PUT';
+  token?: string | null;
+  /** En crear/editar el token va en el body (campo `token`), como pide el enunciado. */
+  body?: Record<string, unknown>;
+}
+
+/** Todas las peticiones llevan X-Jwt-Secret. En GET el token va en Authorization: Bearer. */
+async function request<T>(path: string, { method = 'GET', token, body }: RequestOptions = {}): Promise<T> {
+  const headers: Record<string, string> = { 'X-Jwt-Secret': JWT_SECRET };
+  if (method === 'GET' && token) headers.Authorization = `Bearer ${token}`;
+  if (body) headers['Content-Type'] = 'application/json';
+
+  let response: Response;
+  try {
+    response = await fetch(`${API_URL}${path}`, {
+      method,
+      headers,
+      body: body ? JSON.stringify(token ? { ...body, token } : body) : undefined,
+    });
+  } catch {
+    throw new ApiError(0, ['No se pudo conectar con la API. Verifica que esté en ejecución.']);
+  }
+
+  const data: unknown = await response.json().catch(() => null);
+  if (!response.ok) {
+    const message = (data as { message?: string | string[] } | null)?.message;
+    const messages = Array.isArray(message) ? message : [message ?? `Error ${response.status}`];
+    throw new ApiError(response.status, messages);
+  }
+  return data as T;
+}
+
+export const api = {
+  login: (username: string, password: string) =>
+    request<{ accessToken: string }>(
+      `/auth/login?username=${encodeURIComponent(username)}&password=${encodeURIComponent(password)}`,
+    ),
+  listProducts: (token: string) => request<Product[]>('/products', { token }),
+  getProduct: (token: string, id: number) => request<Product>(`/products/${id}`, { token }),
+  createProduct: (token: string, payload: ProductPayload) =>
+    request<Product>('/products', { method: 'POST', token, body: { ...payload } }),
+  updateProduct: (token: string, id: number, payload: ProductPayload) =>
+    request<Product>(`/products/${id}`, { method: 'PUT', token, body: { ...payload } }),
+  /** El enunciado pide eliminar con GET /products/:id/delete (un GET no lleva body: el token va en Bearer). */
+  deleteProduct: (token: string, id: number) =>
+    request<{ id: number; deleted: true }>(`/products/${id}/delete`, { token }),
+  /** Carga inicial desde el CSV del servidor. El enunciado la deja sin token; es idempotente. */
+  loadCsv: () => request<LoadSummary>('/load', { method: 'POST' }),
+  listCategories: (token: string) => request<Category[]>('/categories', { token }),
+  listSubCategories: (token: string, categoryCode: string) =>
+    request<SubCategory[]>(`/categories/${encodeURIComponent(categoryCode)}/subcategories`, { token }),
+};

@@ -30,8 +30,9 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-# env files (can opt-in for committing if needed)
-.env*
+# env files: .env va en el repo (lo pide el enunciado); solo se ignoran los locales
+.env.local
+.env.*.local
 
 # vercel
 .vercel
