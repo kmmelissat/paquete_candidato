@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
+import type { ReactNode } from "react";
 import { DotsIcon, EyeIcon, PencilIcon, TrashIcon } from "@/components/icons";
 
 type RowMenuProps = {
@@ -12,129 +13,67 @@ type RowMenuProps = {
   onDelete: () => void;
 };
 
-const MENU_WIDTH = 176;
-const ITEM_HEIGHT = 36;
-
 /**
- * Menú de tres puntos de cada fila. Se posiciona con `fixed` para que no lo recorte la tarjeta de la tabla
- * (que tiene overflow oculto) y se cierra al hacer clic fuera, con Escape o al desplazar la página.
+ * Menú de tres puntos de cada fila (Radix DropdownMenu): teclado completo, foco devuelto al botón y posicionado
+ * fuera de la tarjeta de la tabla (portal), así que el desbordamiento oculto no lo recorta.
  */
 export function RowMenu({ label, canEdit, onView, onEdit, onDelete }: RowMenuProps) {
-  const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
-  const buttonRef = useRef<HTMLButtonElement>(null);
-  const menuRef = useRef<HTMLDivElement>(null);
-  const open = pos !== null;
-
-  useEffect(() => {
-    if (!open) return;
-    const close = () => setPos(null);
-    const onPointerDown = (e: PointerEvent) => {
-      const target = e.target as Node;
-      if (!menuRef.current?.contains(target) && !buttonRef.current?.contains(target)) close();
-    };
-    const onKey = (e: globalThis.KeyboardEvent) => {
-      if (e.key === "Escape") {
-        close();
-        buttonRef.current?.focus();
-      }
-    };
-    menuRef.current?.querySelector<HTMLButtonElement>("button")?.focus();
-    document.addEventListener("pointerdown", onPointerDown);
-    document.addEventListener("keydown", onKey);
-    window.addEventListener("resize", close);
-    window.addEventListener("scroll", close, true);
-    return () => {
-      document.removeEventListener("pointerdown", onPointerDown);
-      document.removeEventListener("keydown", onKey);
-      window.removeEventListener("resize", close);
-      window.removeEventListener("scroll", close, true);
-    };
-  }, [open]);
-
-  function toggle() {
-    if (open) return setPos(null);
-    const rect = buttonRef.current!.getBoundingClientRect();
-    const menuHeight = (canEdit ? 3 : 1) * ITEM_HEIGHT + 8;
-    const below = rect.bottom + 4;
-    const top = below + menuHeight > window.innerHeight - 8 ? rect.top - menuHeight - 4 : below;
-    setPos({ top, left: Math.max(8, rect.right - MENU_WIDTH) });
-  }
-
-  function choose(action: () => void) {
-    setPos(null);
-    action();
-  }
-
-  function onMenuKey(e: KeyboardEvent<HTMLDivElement>) {
-    if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
-    e.preventDefault();
-    const items = Array.from(menuRef.current!.querySelectorAll<HTMLButtonElement>("button"));
-    const index = items.indexOf(document.activeElement as HTMLButtonElement);
-    const next = e.key === "ArrowDown" ? (index + 1) % items.length : (index - 1 + items.length) % items.length;
-    items[next]?.focus();
-  }
-
   return (
-    <>
-      <button
-        ref={buttonRef}
-        type="button"
-        onClick={toggle}
+    <DropdownMenu.Root>
+      <DropdownMenu.Trigger
         aria-label={`Acciones de ${label}`}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        className={`flex size-8 items-center justify-center rounded-[8px] text-fg-muted transition-colors duration-150 hover:bg-subtle hover:text-fg ${open ? "bg-subtle text-fg" : ""}`}
+        className="ui-row-actions flex size-8 items-center justify-center rounded-[8px] text-fg-muted transition-colors duration-150 hover:bg-page hover:text-fg active:scale-95 data-[state=open]:bg-page data-[state=open]:text-fg"
       >
         <DotsIcon />
-      </button>
+      </DropdownMenu.Trigger>
 
-      {open && (
-        <div
-          ref={menuRef}
-          role="menu"
-          onKeyDown={onMenuKey}
-          style={{ top: pos.top, left: pos.left, width: MENU_WIDTH }}
-          className="fixed z-50 rounded-[12px] border border-line bg-surface p-1"
+      <DropdownMenu.Portal>
+        <DropdownMenu.Content
+          align="end"
+          sideOffset={4}
+          // Al elegir una acción se abre un diálogo: el foco lo gestiona el diálogo, no el botón de la fila.
+          onCloseAutoFocus={(e) => e.preventDefault()}
+          className="ui-popover z-[60] w-44 rounded-[12px] border border-line bg-surface p-1 shadow-[0_8px_24px_rgba(14,27,46,0.10)]"
         >
-          <MenuItem icon={<EyeIcon className="size-4" />} onClick={() => choose(onView)}>
+          <Item icon={<EyeIcon className="size-4" />} onSelect={onView}>
             Ver
-          </MenuItem>
+          </Item>
           {canEdit && (
             <>
-              <MenuItem icon={<PencilIcon className="size-4" />} onClick={() => choose(onEdit)}>
+              <Item icon={<PencilIcon className="size-4" />} onSelect={onEdit}>
                 Editar
-              </MenuItem>
-              <MenuItem icon={<TrashIcon className="size-4" />} danger onClick={() => choose(onDelete)}>
+              </Item>
+              <DropdownMenu.Separator className="my-1 h-px bg-line" />
+              <Item icon={<TrashIcon className="size-4" />} danger onSelect={onDelete}>
                 Eliminar
-              </MenuItem>
+              </Item>
             </>
           )}
-        </div>
-      )}
-    </>
+        </DropdownMenu.Content>
+      </DropdownMenu.Portal>
+    </DropdownMenu.Root>
   );
 }
 
-function MenuItem({
+function Item({
   icon,
   danger = false,
-  onClick,
+  onSelect,
   children,
 }: {
   icon: ReactNode;
   danger?: boolean;
-  onClick: () => void;
+  onSelect: () => void;
   children: ReactNode;
 }) {
   return (
-    <button
-      type="button"
-      role="menuitem"
-      onClick={onClick}
-      className={`flex h-9 w-full items-center gap-2.5 rounded-[8px] px-3 text-left text-[14px] font-medium transition-colors duration-150 hover:bg-subtle focus-visible:bg-subtle focus-visible:outline-none ${danger ? "text-danger" : "text-fg"}`}
+    <DropdownMenu.Item
+      // El diálogo se abre al siguiente ciclo, cuando el menú ya terminó de cerrarse.
+      onSelect={() => setTimeout(onSelect, 0)}
+      className={`flex h-9 cursor-pointer select-none items-center gap-2.5 rounded-[8px] px-3 text-[14px] font-medium outline-none data-[highlighted]:bg-brand-subtle ${danger ? "text-danger" : "text-fg"}`}
     >
       {icon}
       {children}
-    </button>
+    </DropdownMenu.Item>
   );
 }
