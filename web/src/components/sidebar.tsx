@@ -18,11 +18,11 @@ import { ThemeRow } from "@/components/theme-toggle";
 
 type NavItem = { label: string; icon: ReactNode; href?: string };
 
-// Solo "Productos" navega de verdad; el resto es maqueta del producto completo.
+// Solo "Productos" y "Categorías" navegan de verdad; el resto es maqueta del producto completo.
 const MAIN_NAV: NavItem[] = [
   { label: "Dashboard", icon: <DashboardIcon /> },
   { label: "Productos", icon: <PackageIcon />, href: "/products" },
-  { label: "Categorías", icon: <TagIcon /> },
+  { label: "Categorías", icon: <TagIcon />, href: "/categories" },
   { label: "Inventario", icon: <ArchiveIcon /> },
 ];
 

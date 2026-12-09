@@ -14,6 +14,7 @@ type AppShellProps = {
   onSignOut: () => void;
   search: string;
   onSearchChange: (value: string) => void;
+  searchLabel?: string;
   children: ReactNode;
 };
 
@@ -21,7 +22,7 @@ type AppShellProps = {
  * Marco de la aplicación: un fondo navy que "abraza" todo. El menú vive directamente sobre él y el
  * contenido es un panel flotante. Pantalla completa: solo hace scroll el contenido dentro del panel.
  */
-export function AppShell({ activeHref, section, user, onSignOut, search, onSearchChange, children }: AppShellProps) {
+export function AppShell({ activeHref, section, user, onSignOut, search, onSearchChange, searchLabel, children }: AppShellProps) {
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
@@ -53,7 +54,7 @@ export function AppShell({ activeHref, section, user, onSignOut, search, onSearc
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden bg-page lg:my-3 lg:mr-3 lg:rounded-[20px]">
-        <TopBar section={section} onOpenMenu={() => setOpen(true)} search={search} onSearchChange={onSearchChange} />
+        <TopBar section={section} onOpenMenu={() => setOpen(true)} search={search} onSearchChange={onSearchChange} searchLabel={searchLabel} />
         <div className="flex-1 overflow-y-auto">{children}</div>
       </div>
     </div>

@@ -30,7 +30,7 @@ function pageWindow(current: number, total: number): (number | "…")[] {
 const COLUMNS: { key: SortKey; label: string }[] = [
   { key: "upcDescription", label: "Producto" },
   { key: "upcCode", label: "UPC" },
-  { key: "categoryCode", label: "Categoría" },
+  { key: "categoryCode", label: "Categoría / Subcategoría" },
   { key: "dateAdded", label: "Alta" },
   { key: "updatedDate", label: "Modificado" },
 ];

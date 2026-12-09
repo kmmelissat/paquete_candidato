@@ -9,10 +9,11 @@ type TopBarProps = {
   onOpenMenu: () => void;
   search: string;
   onSearchChange: (value: string) => void;
+  searchLabel?: string;
 };
 
 /** Barra superior del panel: menú (móvil), breadcrumb, buscador y notificaciones. */
-export function TopBar({ section, onOpenMenu, search, onSearchChange }: TopBarProps) {
+export function TopBar({ section, onOpenMenu, search, onSearchChange, searchLabel = "Buscar productos o UPC" }: TopBarProps) {
   const inputRef = useRef<HTMLInputElement>(null);
 
   // ⌘K / Ctrl+K enfoca el buscador.
@@ -53,8 +54,8 @@ export function TopBar({ section, onOpenMenu, search, onSearchChange }: TopBarPr
           type="search"
           value={search}
           onChange={(e) => onSearchChange(e.target.value)}
-          placeholder="Buscar productos o UPC…"
-          aria-label="Buscar productos o UPC"
+          placeholder={`${searchLabel}…`}
+          aria-label={searchLabel}
           className="h-10 w-full rounded-[12px] bg-page pl-10 pr-14 text-[14px] text-fg transition-shadow duration-150 placeholder:text-fg-muted focus:outline-none focus:ring-2 focus:ring-brand [&::-webkit-search-cancel-button]:hidden"
         />
         <kbd
