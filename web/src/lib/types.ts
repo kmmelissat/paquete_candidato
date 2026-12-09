@@ -1,0 +1,42 @@
+export type Role = 'admin' | 'manager';
+
+export interface Product {
+  id: number;
+  upcDescription: string;
+  upcCode: string;
+  categoryCode: string;
+  subCategoryCode: string;
+  dateAdded: string;
+  updatedDate: string;
+  addedBy: string;
+  modifiedBy: string;
+}
+
+export interface Category {
+  code: string;
+}
+
+export interface SubCategory {
+  code: string;
+  categoryCode: string;
+}
+
+/** Cuerpo para crear/editar: incluye los campos de auditoría tal como se ven en pantalla. */
+export interface ProductPayload {
+  upcCode: string;
+  upcDescription: string;
+  categoryCode: string;
+  subCategoryCode: string;
+  dateAdded: string;
+  addedBy: string;
+  updatedDate: string;
+  modifiedBy: string;
+}
+
+/** Parte del resumen que devuelve POST /load y que se muestra al cargar el CSV. */
+export interface LoadSummary {
+  rowsInFile: number;
+  products: { inserted: number; total: number };
+  rejectedRows: { total: number };
+  duplicatesSkipped: number;
+}
