@@ -291,17 +291,10 @@ export function ProductForm({
         </div>
       </div>
 
-      {/* Al crear no hay fechas que mostrar todavía; al editar se ven los valores guardados. */}
-      {product && (
-        <Collapsible title="Auditoría">
-          <AuditFields
-            dateAdded={product.dateAdded}
-            addedBy={product.addedBy}
-            updatedDate={product.updatedDate}
-            modifiedBy={product.modifiedBy}
-          />
-        </Collapsible>
-      )}
+      {/* HU-02 #7: se muestran exactamente los valores que se van a enviar al guardar. */}
+      <Collapsible title="Auditoría (UTC)" defaultOpen>
+        <AuditFields {...audit} />
+      </Collapsible>
 
       {apiMessages && (
         <Reveal>

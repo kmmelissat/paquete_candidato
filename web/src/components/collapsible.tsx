@@ -3,9 +3,17 @@
 import { useId, useState, type ReactNode } from "react";
 import { ChevronDownIcon } from "@/components/icons";
 
-/** Sección plegable, cerrada por defecto. El chevron gira 180° en 200 ms y el contenido se despliega con un fundido. */
-export function Collapsible({ title, children }: { title: string; children: ReactNode }) {
-  const [open, setOpen] = useState(false);
+/** Sección plegable, cerrada por defecto salvo `defaultOpen`. El chevron gira 180° en 200 ms y el contenido se despliega con un fundido. */
+export function Collapsible({
+  title,
+  defaultOpen = false,
+  children,
+}: {
+  title: string;
+  defaultOpen?: boolean;
+  children: ReactNode;
+}) {
+  const [open, setOpen] = useState(defaultOpen);
   const panelId = useId();
 
   return (
