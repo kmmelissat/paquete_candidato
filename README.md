@@ -1,46 +1,159 @@
-# Prueba Técnica – Catálogo de Productos UPC
+# Catálogo de Productos UPC
 
-Las instrucciones completas están en **`PruebaTecnica_Productos_UPC.pdf`**. Este README solo explica cómo levantar la base de datos.
+Aplicación full-stack para administrar un catálogo de productos identificados por código UPC.
 
-## Contenido del paquete
+| Capa | Tecnología | URL |
+|---|---|---|
+| API | NestJS + TypeORM | http://localhost:3000 |
+| Front | Next.js (App Router) | http://localhost:3001 |
+| Base de datos | PostgreSQL 16 (Docker) | `localhost:5432` |
 
-| Archivo | Descripción |
-|---|---|
-| `PruebaTecnica_Productos_UPC.pdf` | Instrucciones, historias de usuario y criterios de evaluación |
-| `data/productos.csv` | Datos para la carga inicial |
-| `docker-compose.yml` | PostgreSQL 16 listo para usar |
-| `.env.example` | Variables de entorno de referencia |
+Enunciado: [PruebaTecnica_Productos_UPC.pdf](PruebaTecnica_Productos_UPC.pdf). Uso de IA: [ia/](ia/README.md).
 
-## Levantar PostgreSQL
+## Requisitos
+
+- Node.js 22 LTS y npm
+- Docker con Compose v2
+- Puertos libres: 5432, 3000 y 3001
+
+## Cómo levantar el proyecto
+
+Los archivos `.env` ya están en el repositorio; no hay que configurar nada.
+
+### 1. Base de datos
 
 ```bash
-cp .env.example .env
+cd api
 docker compose up -d
-docker compose ps          # el servicio "db" debe aparecer como (healthy)
+docker compose ps        # "db" debe aparecer como (healthy)
 ```
 
-Probar la conexión:
+### 2. Carga inicial y API
 
 ```bash
-docker exec -it prueba-upc-db psql -U prueba -d productos_upc -c "select 1"
+# dentro de api/
+npm ci
+npm run load             # crea las tablas, carga el CSV y los usuarios
+npm run start:dev
 ```
 
-Cadena de conexión: `postgresql://prueba:prueba123@localhost:5432/productos_upc`
+### 3. Front
 
-Dentro del contenedor, el CSV está disponible en `/data/productos.csv` (solo lectura).
-
-### Opcional: Adminer (cliente web)
+En otra terminal, desde la raíz:
 
 ```bash
-docker compose --profile tools up -d
+cd web
+npm ci
+npm run dev
 ```
 
-Abre http://localhost:8080. Usa el sistema PostgreSQL, el servidor `db`, el usuario `prueba`, la contraseña `prueba123` y la base `productos_upc`.
+Abre http://localhost:3001.
 
-### Reiniciar desde cero
+## Carga inicial
+
+`npm run load` (en `api/`) lee `data/productos.csv` e imprime un resumen: categorías, subcategorías, productos, filas rechazadas con su motivo y correcciones aplicadas. Se puede ejecutar varias veces sin duplicar datos.
+
+Con la API en ejecución también se puede usar `curl -X POST http://localhost:3000/load` (sin token) o el botón **Cargar CSV** del Front.
+
+Sobre el CSV entregado, el catálogo queda con **5 categorías, 17 subcategorías y 113 productos**.
+
+## Credenciales de prueba
+
+| Usuario | Contraseña | Rol | Permisos |
+|---|---|---|---|
+| `admin@prueba.local` | `Admin123!` | admin | Consultar, crear, editar y eliminar |
+| `manager@prueba.local` | `Manager123!` | manager | Solo consultar |
+
+## Ejemplo de login
 
 ```bash
-docker compose down -v     # elimina el contenedor y los datos
+curl -G http://localhost:3000/auth/login \
+  -H "X-Jwt-Secret: cambia-este-secreto" \
+  --data-urlencode "username=admin@prueba.local" \
+  --data-urlencode "password=Admin123!"
+# → { "accessToken": "eyJ..." }
 ```
 
-> Puedes copiar este `docker-compose.yml` a tu repositorio y extenderlo.
+Usar el token (el secreto debe ser el mismo del login):
+
+```bash
+curl http://localhost:3000/products \
+  -H "X-Jwt-Secret: cambia-este-secreto" \
+  -H "Authorization: Bearer <accessToken>"
+```
+
+## Endpoints
+
+| Método | Ruta | Token | Rol |
+|---|---|---|---|
+| GET | `/auth/login?username=&password=` | No | — |
+| GET | `/products`, `/products/:id` | Bearer | admin, manager |
+| POST | `/products` | `token` en el body | admin |
+| PUT / PATCH | `/products/:id` | `token` en el body | admin |
+| GET | `/products/:id/delete` | Bearer | admin |
+| DELETE | `/products/:id` | Bearer o body | admin |
+| GET | `/categories`, `/categories/:categoryCode/subcategories` | Bearer | admin, manager |
+| POST | `/load` | No | — |
+
+Todas las peticiones protegidas y el login llevan el header `X-Jwt-Secret`.
+
+## Variables de entorno
+
+**`api/.env`**
+
+| Variable | Para qué |
+|---|---|
+| `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_PORT` | Contenedor de PostgreSQL |
+| `PORT` | Puerto de la API (3000) |
+| `DATABASE_URL` | Conexión a la base |
+| `DB_SYNCHRONIZE` | TypeORM crea las tablas desde las entidades |
+| `CSV_PATH` | CSV de la carga inicial, relativo a `api/` |
+| `EXPOSE_ERROR_DETAILS` | Detalle técnico en los errores 500 |
+
+**`web/.env`**
+
+| Variable | Para qué |
+|---|---|
+| `NEXT_PUBLIC_API_URL` | URL de la API |
+| `NEXT_PUBLIC_JWT_SECRET` | Secreto que el Front envía en `X-Jwt-Secret` |
+
+## Pruebas
+
+```bash
+cd api
+npm test        # Jest: reglas de productos, autenticación, roles y carga del CSV
+```
+
+## Supuestos y decisiones
+
+### Carga del CSV
+
+El enunciado pide cargar todas las filas "tal como vienen", pero también exige un UPC único, numérico y de 12 dígitos. Algunas filas no pueden cumplir ambas cosas. La política es:
+
+- **Normalizar lo que no requiere adivinar:** espacios, mayúsculas en los códigos, fecha `dd/MM/yyyy HH:mm` (se asume UTC), comas sin comillas en la descripción y categoría vacía deducible desde la subcategoría.
+- **Rechazar lo irrecuperable sin perderlo:** la fila original y el motivo se guardan en la tabla `rejected_rows`.
+- **No inventar datos:** un UPC con la letra O no se corrige.
+- **Recargar no pisa ediciones** hechas desde la API.
+
+Detalle en [ia/planes/02-politica-de-carga-del-csv.md](ia/planes/02-politica-de-carga-del-csv.md).
+
+### Requisitos implementados tal como se piden, con riesgo conocido
+
+| Requisito | Riesgo | En producción |
+|---|---|---|
+| Contraseñas legibles en la base | Exposición ante una fuga | Hash (bcrypt/argon2) y recuperación de contraseña |
+| El Front envía el secreto JWT | Cualquiera puede firmar un token con un secreto propio y el rol que quiera | Secreto solo en el servidor |
+| Token sin expiración, en `localStorage` | Un token robado sirve siempre | Expiración, refresh y cookie `httpOnly` |
+| Credenciales en la URL del login | Quedan en logs e historial | `POST` con body |
+| Mensajes distintos para usuario y contraseña | Permite enumerar usuarios | Mensaje genérico |
+| Token en el body | No es la convención | Header `Authorization` |
+| Eliminar con `GET` | Un enlace o precarga puede borrar | `DELETE` |
+| Error 500 con detalle técnico | Revela información interna | Mensaje genérico y log en el servidor |
+| CORS abierto | Cualquier origen puede llamar a la API | Lista de orígenes permitidos |
+
+### Otras decisiones
+
+- Se agregaron `DELETE /products/:id` y la opción de enviar `Authorization: Bearer` al crear, editar y eliminar, sin quitar lo que pide el enunciado.
+- `GET /products/:id/delete` no lleva body, así que su token va en `Authorization: Bearer`.
+- `upcCode` se guarda como `bigint` y la API lo devuelve como texto de 12 dígitos, conservando los ceros a la izquierda.
+- El esquema se crea con `synchronize` de TypeORM. Para producción se usarían migraciones.
