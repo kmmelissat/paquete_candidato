@@ -10,6 +10,7 @@ const plusJakarta = Plus_Jakarta_Sans({
 export const metadata: Metadata = {
   title: "Catálogo de Productos UPC",
   description: "Consulta y administración del catálogo de productos por código UPC",
+  icons: { icon: "/logo_favicon.svg" },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
