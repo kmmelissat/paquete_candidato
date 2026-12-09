@@ -1,6 +1,8 @@
 import type { CsvRow } from './csv-rows.js';
 
 export interface ProductToLoad {
+  lineNumber: number;
+  rawLine: string;
   sourceId: number;
   upcCode: string;
   upcDescription: string;
@@ -168,6 +170,8 @@ export function planLoad(rows: CsvRow[]): LoadPlan {
     seenUpc.set(c.upc, { sourceId, line: row.lineNumber });
     for (const change of c.notes) plan.normalizations.push({ lineNumber: row.lineNumber, sourceId, change });
     plan.products.push({
+      lineNumber: row.lineNumber,
+      rawLine: row.rawLine,
       sourceId,
       upcCode: c.upc,
       upcDescription: c.description,

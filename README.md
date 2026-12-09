@@ -157,7 +157,7 @@ La política es:
 - **Rechazar lo irrecuperable sin perderlo:** la fila original y el motivo se guardan en la tabla `rejected_rows`.
 - **Resolver desde el Front:** un aviso en la pantalla de productos lista las filas rechazadas; el admin puede corregirlas (entran al catálogo con las validaciones normales) o descartarlas. Quedan marcadas como resueltas y una recarga no las vuelve a mostrar.
 - **No inventar datos:** un UPC con la letra O no se corrige.
-- **Recargar no pisa ediciones** hechas desde la API.
+- **Recargar no duplica ni pisa cambios:** se guarda una huella de cada línea importada (tabla `imported_rows`) y esa línea se salta, aunque el producto se haya editado (incluso su UPC) o eliminado. Una línea modificada en el CSV cuenta como nueva.
 
 Detalle en [ia/planes/02-politica-de-carga-del-csv.md](ia/planes/02-politica-de-carga-del-csv.md).
 

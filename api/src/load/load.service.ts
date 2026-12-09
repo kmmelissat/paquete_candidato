@@ -8,8 +8,10 @@ import { SubCategory } from '../categories/entities/subcategory.entity.js';
 import { Product } from '../products/entities/product.entity.js';
 import { User } from '../users/entities/user.entity.js';
 import { parseCsv } from './csv-rows.js';
+import { ImportedRow } from './entities/imported-row.entity.js';
 import { RejectedRow } from './entities/rejected-row.entity.js';
 import { planLoad } from './load-planner.js';
+import { rowHash } from './row-hash.js';
 
 export const SEED_USERS: Pick<User, 'username' | 'password' | 'role'>[] = [
   { username: 'admin@prueba.local', password: 'Admin123!', role: 'admin' },
@@ -54,9 +56,13 @@ export class LoadService {
       await manager.createQueryBuilder().insert().into(Category).values(categories).orIgnore().execute();
       await manager.createQueryBuilder().insert().into(SubCategory).values(subCategories).orIgnore().execute();
 
-      // ON CONFLICT DO NOTHING: volver a cargar no duplica ni pisa ediciones hechas desde la API.
-      for (let i = 0; i < plan.products.length; i += 500) {
-        const chunk = plan.products.slice(i, i + 500).map((p) => ({
+      // Las líneas ya importadas se saltan: recargar no duplica, no pisa ediciones ni revive eliminados.
+      const imported = new Set((await manager.find(ImportedRow, { select: { hash: true } })).map((r) => r.hash));
+      const pending = plan.products.filter((p) => !imported.has(rowHash(p.rawLine)));
+
+      // ON CONFLICT DO NOTHING: respaldo si el UPC ya existe (p. ej. creado desde la API).
+      for (let i = 0; i < pending.length; i += 500) {
+        const chunk = pending.slice(i, i + 500).map((p) => ({
           sourceId: p.sourceId,
           upcCode: p.upcCode,
           upcDescription: p.upcDescription,
@@ -67,6 +73,13 @@ export class LoadService {
           modifiedBy: p.modifiedBy,
         }));
         await manager.createQueryBuilder().insert().into(Product).values(chunk).orIgnore().execute();
+      }
+
+      if (pending.length > 0) {
+        await manager.createQueryBuilder().insert().into(ImportedRow)
+          .values(pending.map((p) => ({ hash: rowHash(p.rawLine), lineNumber: p.lineNumber })))
+          .orIgnore()
+          .execute();
       }
 
       await manager.createQueryBuilder().insert().into(User).values(SEED_USERS)
