@@ -15,10 +15,10 @@ type LoginFormProps = {
 };
 
 const inputBase =
-  "h-11 w-full rounded-md border bg-surface px-3 text-body text-fg transition-[border-color,box-shadow] duration-150 ease-out placeholder:text-fg-muted focus:outline-none focus:ring-1";
+  "h-11 w-full rounded-md border bg-input px-3 text-body text-fg transition-[border-color,box-shadow] duration-150 ease-out placeholder:text-fg-muted focus:outline-none focus:ring-[3px]";
 
 function inputClass(hasError: boolean) {
-  return `${inputBase} ${hasError ? "border-danger focus:border-danger focus:ring-danger" : "border-line focus:border-brand focus:ring-brand"}`;
+  return `${inputBase} ${hasError ? "border-danger focus:border-danger focus:ring-danger" : "border-line focus:border-brand focus:ring-ring"}`;
 }
 
 /** Formulario de login: solo presentación, validación de campos vacíos y estados de carga y error. */

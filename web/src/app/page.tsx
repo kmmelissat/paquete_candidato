@@ -13,5 +13,5 @@ export default function Home() {
     if (ready) router.replace(session ? "/products" : "/login");
   }, [ready, session, router]);
 
-  return <p className="p-8 text-sm text-zinc-500">Cargando…</p>;
+  return <p className="p-8 text-sm text-fg-muted">Cargando…</p>;
 }

@@ -51,11 +51,11 @@ interface ProductFormProps {
 
 const labelClass = "text-[13px] font-medium text-fg/85";
 const inputBase =
-  "h-11 w-full rounded-[12px] border bg-surface px-3 text-[14px] text-fg transition-[border-color,box-shadow] duration-150 placeholder:text-fg-muted focus:outline-none";
+  "h-11 w-full rounded-[12px] border bg-input px-3 text-[14px] text-fg transition-[border-color,box-shadow] duration-150 placeholder:text-fg-muted focus:outline-none";
 const inputState = (hasError: boolean) =>
   hasError
     ? "border-danger focus:border-danger focus:ring-[3px] focus:ring-danger/15"
-    : "border-line hover:border-line-strong focus:border-brand focus:ring-[3px] focus:ring-brand/15";
+    : "border-line hover:border-line-strong focus:border-brand focus:ring-[3px] focus:ring-ring";
 
 function Required() {
   return (

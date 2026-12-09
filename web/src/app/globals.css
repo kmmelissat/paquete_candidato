@@ -2,29 +2,49 @@
 
 /*
  * Design system "Catálogo UPC" — tokens.
- * Modo claro/oscuro con light-dark(): por defecto sigue la preferencia del sistema;
- * un atributo data-theme="light" | "dark" en <html> la sobrescribe (interruptor manual).
+ * Claro en :root y oscuro en [data-theme="dark"]. El atributo lo pone un script en <head> antes de pintar
+ * (elección guardada o preferencia del sistema) y lo cambia el botón de tema.
  */
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
 
-  --bg-page: light-dark(#f5f6f8, #0e1116);
-  --bg-surface: light-dark(#ffffff, #161a21);
-  --bg-subtle: light-dark(#eceef1, #232831);
-  --text-primary: light-dark(#161a21, #f5f6f8);
-  --text-secondary: light-dark(#646c79, #c3c8d0);
-  --border: light-dark(#dde0e5, #232831);
+  /* Marco y menú lateral */
+  --frame: #1e3a5f;
+  --nav-text: #d5e1ef;
+  --nav-muted: #a9bdd6;
+  --nav-heading: #8fa9c9;
+  --nav-strong: #ffffff;
+  --nav-hover: rgb(255 255 255 / 0.08);
+  --nav-active: rgb(255 255 255 / 0.14);
+  --nav-border: rgb(255 255 255 / 0.14);
+  --avatar-bg: #8fa9c9;
+  --avatar-fg: #0e1b2e;
 
-  --brand-primary: light-dark(#1e3a5f, #8fa9c9);
-  --brand-hover: light-dark(#172f4d, #d5e1ef);
-  --brand-subtle: light-dark(#eaf0f7, #0e1b2e);
-  --brand-on-subtle: light-dark(#12253d, #8fa9c9);
-  /* Texto sobre fondos de marca / peligro (blanco en claro, oscuro en modo oscuro: mantiene contraste AA). */
-  --on-brand: light-dark(#ffffff, #0e1116);
-  --on-danger: light-dark(#ffffff, #0e1116);
+  --bg-page: #f5f6f8;
+  --bg-surface: #ffffff;
+  --bg-subtle: #eceef1;
+  --bg-row-hover: #f5f6f8;
+  --bg-input: #ffffff;
+  --text-primary: #161a21;
+  --text-secondary: #646c79;
+  --border: #dde0e5;
+  --border-strong: #c3c8d0;
 
+  --brand-primary: #1e3a5f;
+  --brand-hover: #172f4d;
+  --brand-subtle: #eaf0f7;
+  --brand-on-subtle: #12253d;
+  --on-brand: #ffffff;
+  --success: #2e7d4f;
+  --danger: #b83a3a;
+  --on-danger: #ffffff;
   /* Ocre: solo detalle decorativo; como texto sobre blanco no cumple contraste AA. */
   --accent: #c58b3c;
+
+  --focus-ring: color-mix(in srgb, var(--brand-primary) 15%, transparent);
+  --overlay: rgb(14 27 46 / 0.4);
+  --shadow-popover: 0 8px 24px rgb(14 27 46 / 0.1);
+  --shadow-modal: 0 8px 30px rgb(14 27 46 / 0.12);
 
   /*
    * Tokens de movimiento. Reglas: nada por encima de 300 ms; las salidas duran ~70 % de la entrada;
@@ -36,16 +56,41 @@
   --dur-fast: 150ms;
   --dur-base: 200ms;
   --dur-slow: 280ms;
-  --success: light-dark(#2e7d4f, #8cc7a3);
-  --danger: light-dark(#b83a3a, #e39a9a);
-}
-
-:root[data-theme="light"] {
-  color-scheme: light;
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
+
+  --frame: #0b1626;
+  --nav-text: #aeb8c6;
+  --nav-muted: #aeb8c6;
+  --nav-hover: rgb(255 255 255 / 0.06);
+  --nav-active: rgb(255 255 255 / 0.1);
+  --nav-border: rgb(255 255 255 / 0.1);
+
+  --bg-page: #11161e;
+  --bg-surface: #171d27;
+  --bg-subtle: #1d2430;
+  --bg-row-hover: #1d2430;
+  --bg-input: #11161e;
+  --text-primary: #eceef1;
+  --text-secondary: #9aa3b0;
+  --border: #262e3b;
+  --border-strong: #3a4455;
+
+  --brand-primary: #8fa9c9;
+  --brand-hover: #d5e1ef;
+  --brand-subtle: #22314a;
+  --brand-on-subtle: #d5e1ef;
+  --on-brand: #161a21;
+  --success: #6fbf8f;
+  --danger: #e08585;
+  --on-danger: #161a21;
+
+  --focus-ring: color-mix(in srgb, var(--brand-primary) 25%, transparent);
+  --overlay: rgb(0 0 0 / 0.55);
+  --shadow-popover: 0 0 #0000;
+  --shadow-modal: 0 0 #0000;
 }
 
 /* El hover de Tailwind solo aplica con un puntero que realmente puede pasar por encima (no en táctil). */
@@ -66,7 +111,23 @@
   --color-fg: var(--text-primary);
   --color-fg-muted: var(--text-secondary);
   --color-line: var(--border);
-  --color-line-strong: #c3c8d0;
+  --color-line-strong: var(--border-strong);
+  --color-frame: var(--frame);
+  --color-nav: var(--nav-text);
+  --color-nav-muted: var(--nav-muted);
+  --color-nav-heading: var(--nav-heading);
+  --color-nav-strong: var(--nav-strong);
+  --color-nav-hover: var(--nav-hover);
+  --color-nav-active: var(--nav-active);
+  --color-nav-border: var(--nav-border);
+  --color-avatar: var(--avatar-bg);
+  --color-avatar-fg: var(--avatar-fg);
+  --color-row-hover: var(--bg-row-hover);
+  --color-input: var(--bg-input);
+  --color-ring: var(--focus-ring);
+  --color-overlay: var(--overlay);
+  --shadow-pop: var(--shadow-popover);
+  --shadow-dialog: var(--shadow-modal);
   --color-brand: var(--brand-primary);
   --color-brand-hover: var(--brand-hover);
   --color-brand-subtle: var(--brand-subtle);
@@ -160,29 +221,67 @@ body {
   }
 }
 
-/*
- * Logo que cambia con el tema sin JavaScript: se renderizan las dos versiones y el CSS muestra la que toca
- * (sigue al sistema, y data-theme="light" | "dark" lo sobrescribe). Así no hay parpadeo al cargar.
- */
-.logo-for-dark {
+/* Logo según el tema, sin JavaScript: se renderizan las dos versiones y el CSS muestra la que toca. */
+.logo-for-dark,
+:root[data-theme="dark"] .logo-for-light {
   display: none;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .logo-for-dark {
-    display: block;
-  }
-  :root:not([data-theme="light"]) .logo-for-light {
-    display: none;
-  }
 }
 
 :root[data-theme="dark"] .logo-for-dark {
   display: block;
 }
 
-:root[data-theme="dark"] .logo-for-light {
-  display: none;
+/* Botón de tema: sol y luna se cruzan girando 90° mientras uno aparece y el otro se va. */
+.theme-icon {
+  position: absolute;
+  inset: 0;
+  transition: rotate var(--dur-base) var(--ease-out), opacity var(--dur-base) var(--ease-out);
+}
+.theme-icon-moon,
+:root[data-theme="dark"] .theme-icon-sun {
+  opacity: 0;
+  rotate: -90deg;
+}
+:root[data-theme="dark"] .theme-icon-sun {
+  rotate: 90deg;
+}
+:root[data-theme="dark"] .theme-icon-moon {
+  opacity: 1;
+  rotate: 0deg;
+}
+button.theme-button:active {
+  transform: scale(0.95);
+}
+
+/* Cambio de tema con View Transitions: el tema nuevo se revela en un círculo desde el botón. */
+html.theme-reveal::view-transition-old(root),
+html.theme-reveal::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+html.theme-reveal::view-transition-new(root) {
+  animation: theme-reveal 350ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+@keyframes theme-reveal {
+  from { clip-path: circle(0 at var(--reveal-x) var(--reveal-y)); }
+  to { clip-path: circle(var(--reveal-r) at var(--reveal-x) var(--reveal-y)); }
+}
+/* Mientras se revela, nada más transiciona (salvo los íconos del botón). */
+html.theme-reveal *:not(.theme-icon) {
+  transition: none !important;
+}
+
+/* Sin View Transitions: fundido solo de colores y solo durante el cambio. */
+html.theme-fade,
+html.theme-fade *:not(.theme-icon) {
+  transition:
+    background-color 200ms var(--ease-out),
+    color 200ms var(--ease-out),
+    border-color 200ms var(--ease-out) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .theme-icon { transition: none; }
 }
 
 /*

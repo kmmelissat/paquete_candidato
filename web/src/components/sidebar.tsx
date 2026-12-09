@@ -38,12 +38,12 @@ const FOOTER_NAV: NavItem[] = [
 ];
 
 const itemBase =
-  "flex h-10 w-full items-center gap-3 rounded-[10px] px-3 text-left text-[14px] transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-white";
-const itemIdle = "font-medium text-[#D5E1EF] hover:bg-white/8";
-const itemActive = "bg-white/14 font-semibold text-white";
+  "flex h-10 w-full items-center gap-3 rounded-[10px] px-3 text-left text-[14px] transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-nav-strong";
+const itemIdle = "font-medium text-nav hover:bg-nav-hover";
+const itemActive = "bg-nav-active font-semibold text-nav-strong";
 
 function NavEntry({ item, active, onNavigate }: { item: NavItem; active: boolean; onNavigate: () => void }) {
-  const icon = <span className={active ? "text-white" : "text-[#A9BDD6]"}>{item.icon}</span>;
+  const icon = <span className={active ? "text-nav-strong" : "text-nav-muted"}>{item.icon}</span>;
   if (item.href) {
     return (
       <Link
@@ -61,7 +61,7 @@ function NavEntry({ item, active, onNavigate }: { item: NavItem; active: boolean
     <button type="button" title="Próximamente" aria-disabled="true" className={`${itemBase} ${itemIdle}`}>
       {icon}
       {item.label}
-      <span className="ml-auto rounded-full bg-white/10 px-2 py-0.5 text-[11px] font-medium text-[#A9BDD6]">Pronto</span>
+      <span className="ml-auto rounded-full bg-nav-hover px-2 py-0.5 text-[11px] font-medium text-nav-muted">Pronto</span>
     </button>
   );
 }
@@ -79,7 +79,7 @@ function NavGroup({
 }) {
   return (
     <div className="space-y-1">
-      {title && <p className="px-3 pb-1 text-[12px] font-semibold text-[#8FA9C9]">{title}</p>}
+      {title && <p className="px-3 pb-1 text-[12px] font-semibold text-nav-heading">{title}</p>}
       <ul className="space-y-1">
         {items.map((item) => (
           <li key={item.label}>
@@ -106,49 +106,49 @@ type SidebarProps = {
 /** Menú lateral: texto claro directamente sobre el marco navy, sin caja ni borde. */
 export function Sidebar({ activeHref, user, onSignOut, onClose }: SidebarProps) {
   return (
-    <div className="flex h-full flex-col">
-      <div className="flex h-[68px] shrink-0 items-center justify-between px-5">
+    <div className="flex h-full flex-col py-3">
+      <div className="flex h-[68px] shrink-0 items-center justify-between px-7">
         <Logo variant="light" />
         <button
           type="button"
           onClick={onClose}
           aria-label="Cerrar menú"
-          className="flex size-10 items-center justify-center rounded-[10px] text-[#D5E1EF] hover:bg-white/8 lg:hidden"
+          className="flex size-10 items-center justify-center rounded-[10px] text-nav hover:bg-nav-hover lg:hidden"
         >
           <CloseIcon />
         </button>
       </div>
 
-      <nav aria-label="Secciones" className="flex-1 space-y-6 overflow-y-auto px-3 py-2">
+      <nav aria-label="Secciones" className="flex-1 space-y-6 overflow-y-auto px-4 py-3">
         <NavGroup items={MAIN_NAV} activeHref={activeHref} onNavigate={onClose} />
         <NavGroup title="Gestión" items={MANAGE_NAV} activeHref={activeHref} onNavigate={onClose} />
       </nav>
 
-      <div className="space-y-3 border-t border-white/14 p-3">
+      <div className="mx-4 space-y-3 border-t border-nav-border pb-1 pt-3">
         <div className="space-y-1">
           <NavGroup items={FOOTER_NAV} activeHref={activeHref} onNavigate={onClose} />
           <ThemeRow />
         </div>
         {user && (
-          <div className="flex items-center gap-3 rounded-[12px] bg-white/8 p-3">
+          <div className="flex items-center gap-3 rounded-[12px] bg-nav-hover p-3">
             <span
               aria-hidden="true"
-              className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[#8FA9C9] text-[12px] font-semibold text-[#0E1B2E]"
+              className="flex size-8 shrink-0 items-center justify-center rounded-full bg-avatar text-[12px] font-semibold text-avatar-fg"
             >
               {initialsOf(user.username)}
             </span>
             <div className="min-w-0 flex-1">
-              <p className="truncate text-[12px] font-medium text-white" title={user.username}>
+              <p className="truncate text-[12px] font-medium text-nav-strong" title={user.username}>
                 {user.username}
               </p>
-              <p className="text-[12px] capitalize text-[#8FA9C9]">{user.role}</p>
+              <p className="text-[12px] capitalize text-nav-heading">{user.role}</p>
             </div>
             <button
               type="button"
               onClick={onSignOut}
               aria-label="Cerrar sesión"
               title="Cerrar sesión"
-              className="flex size-8 shrink-0 items-center justify-center rounded-[8px] text-[#D5E1EF] hover:bg-white/8 hover:text-white"
+              className="flex size-8 shrink-0 items-center justify-center rounded-[8px] text-nav hover:bg-nav-hover hover:text-nav-strong"
             >
               <LogoutIcon className="size-4" />
             </button>

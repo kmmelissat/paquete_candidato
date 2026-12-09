@@ -1,95 +1,86 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { MoonIcon, SunIcon } from "@/components/icons";
+import { readTheme, subscribeTheme, toggleTheme, watchTheme, type Theme } from "@/lib/theme";
 
-const STORAGE_KEY = "theme";
-type Theme = "light" | "dark";
-
-const listeners = new Set<() => void>();
-
-/** Tema vigente: el elegido a mano (guardado) o, si no hay, la preferencia del sistema. */
-function readTheme(): Theme {
-  const stored = localStorage.getItem(STORAGE_KEY);
-  if (stored === "light" || stored === "dark") return stored;
-  return matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+function useDark() {
+  // En el servidor no se conoce el tema: se asume claro y el cliente corrige al hidratar.
+  return useSyncExternalStore(subscribeTheme, readTheme, (): Theme => "light") === "dark";
 }
 
-function subscribe(onChange: () => void) {
-  const media = matchMedia("(prefers-color-scheme: dark)");
-  listeners.add(onChange);
-  media.addEventListener("change", onChange);
-  window.addEventListener("storage", onChange);
-  return () => {
-    listeners.delete(onChange);
-    media.removeEventListener("change", onChange);
-    window.removeEventListener("storage", onChange);
+function buttonProps(dark: boolean) {
+  const label = dark ? "Cambiar a modo claro" : "Cambiar a modo oscuro";
+  return {
+    type: "button" as const,
+    "aria-label": label,
+    "aria-pressed": dark,
+    "aria-keyshortcuts": "D",
+    "data-theme-toggle": true,
+    title: `${label} (D)`,
   };
 }
 
-/** Tema vigente y la acción para alternarlo. Sigue al sistema hasta que la persona elige; luego recuerda su elección. */
-function useTheme() {
-  // En el servidor no se conoce el tema: se asume claro y el cliente corrige al hidratar.
-  const theme = useSyncExternalStore(subscribe, readTheme, (): Theme => "light");
-  const dark = theme === "dark";
-
-  function toggle() {
-    const next: Theme = dark ? "light" : "dark";
-    localStorage.setItem(STORAGE_KEY, next);
-    document.documentElement.dataset.theme = next;
-    listeners.forEach((notify) => notify());
-  }
-
-  return { dark, toggle };
+function ThemeIcons({ className }: { className: string }) {
+  return (
+    <span aria-hidden="true" className={`relative block shrink-0 ${className}`}>
+      <SunIcon className={`theme-icon theme-icon-sun ${className}`} />
+      <MoonIcon className={`theme-icon theme-icon-moon ${className}`} />
+    </span>
+  );
 }
 
-/** Interruptor con pastilla (sol y luna), para fondos claros como el login. */
+/** Botón de ícono, para fondos de la página (login). */
 export function ThemeToggle({ className = "" }: { className?: string }) {
-  const { dark, toggle } = useTheme();
-
+  const dark = useDark();
   return (
     <button
-      type="button"
-      role="switch"
-      aria-checked={dark}
-      aria-label="Modo oscuro"
-      title={dark ? "Cambiar a modo claro" : "Cambiar a modo oscuro"}
-      onClick={toggle}
-      className={`relative h-8 w-[58px] shrink-0 rounded-full border border-line bg-page focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${className}`}
+      {...buttonProps(dark)}
+      onClick={(e) => toggleTheme(e.currentTarget)}
+      className={`theme-button flex size-11 shrink-0 items-center justify-center rounded-[12px] border border-line bg-surface text-fg hover:bg-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${className}`}
     >
-      <SunIcon className="absolute left-2 top-1/2 size-4 -translate-y-1/2 text-fg-muted" />
-      <MoonIcon className="absolute right-2 top-1/2 size-4 -translate-y-1/2 text-fg-muted" />
-      <span
-        className={`absolute left-0.5 top-0.5 flex size-6 items-center justify-center rounded-full bg-brand text-on-brand transition-transform duration-200 ease-out ${dark ? "translate-x-[26px]" : "translate-x-0"}`}
-      >
-        {dark ? <MoonIcon className="size-3.5" /> : <SunIcon className="size-3.5" />}
-      </span>
+      <ThemeIcons className="size-5" />
     </button>
   );
 }
 
-/** Fila "Modo oscuro" con interruptor, para el menú lateral (siempre sobre el marco navy). */
+/** Fila "Modo oscuro" del menú lateral. */
 export function ThemeRow() {
-  const { dark, toggle } = useTheme();
-
+  const dark = useDark();
   return (
     <button
-      type="button"
-      role="switch"
-      aria-checked={dark}
-      onClick={toggle}
-      className="flex h-10 w-full items-center gap-3 rounded-[10px] px-3 text-left text-[14px] font-medium text-[#D5E1EF] transition-colors duration-150 hover:bg-white/8 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-white"
+      {...buttonProps(dark)}
+      // El círculo nace en el ícono, no en el centro de la fila.
+      onClick={(e) => toggleTheme(e.currentTarget.firstElementChild)}
+      className="theme-button flex h-11 w-full items-center gap-3 rounded-[10px] px-3 text-left text-[14px] font-medium text-nav hover:bg-nav-hover focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-nav-strong"
     >
-      <span className="text-[#A9BDD6]">{dark ? <MoonIcon /> : <SunIcon />}</span>
+      <ThemeIcons className="size-5" />
       <span className="flex-1">Modo oscuro</span>
-      <span
-        aria-hidden="true"
-        className={`relative h-5 w-9 shrink-0 rounded-full transition-colors duration-150 ${dark ? "bg-[#8FA9C9]" : "bg-white/20"}`}
-      >
-        <span
-          className={`absolute left-0.5 top-0.5 size-4 rounded-full bg-white transition-transform duration-200 ease-out ${dark ? "translate-x-4" : "translate-x-0"}`}
-        />
-      </span>
+      <kbd aria-hidden="true" className="rounded-md border border-nav-border px-1.5 text-[11px] text-nav-muted">
+        D
+      </kbd>
     </button>
   );
+}
+
+/** Montado una vez en el layout: atajo D y seguimiento del tema del sistema. */
+export function ThemeController() {
+  useEffect(() => {
+    const stop = watchTheme();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key.toLowerCase() !== "d" || e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
+      const target = e.target as HTMLElement;
+      // En campos y listas la letra es texto o búsqueda.
+      if (target.isContentEditable || target.closest("input, textarea, select, [role=combobox], [role=listbox], [role=menu]")) return;
+      const visible = [...document.querySelectorAll("[data-theme-toggle]")].find((el) => el.checkVisibility({ visibilityProperty: true }));
+      toggleTheme(visible?.firstElementChild ?? visible);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      stop();
+      window.removeEventListener("keydown", onKey);
+    };
+  }, []);
+
+  return null;
 }

@@ -149,7 +149,7 @@ export function ProductsTable({
                     <button
                       type="button"
                       onClick={() => onSortChange(column.key)}
-                      className={`-mx-1.5 inline-flex items-center gap-1 rounded-[6px] px-1.5 py-0.5 transition-colors duration-150 hover:text-fg ${active ? "text-fg" : ""}`}
+                      className={`-mx-1.5 inline-flex items-center gap-1 rounded-[6px] px-1.5 py-0.5 text-left transition-colors duration-150 hover:text-fg ${active ? "text-fg" : ""}`}
                     >
                       {column.label}
                       <ChevronDownIcon
@@ -188,7 +188,7 @@ export function ProductsTable({
                         ? { opacity: 0, transition: { duration: reduceMotion ? 0 : 0.12, ease: EASE_OUT } }
                         : undefined
                     }
-                    className={`border-t border-subtle transition-colors duration-100 hover:bg-page ${highlightId === p.id ? "ui-row-flash" : ""}`}
+                    className={`border-t border-subtle transition-colors duration-100 hover:bg-row-hover ${highlightId === p.id ? "ui-row-flash" : ""}`}
                   >
                     <td className={`${td} w-[31%] font-semibold text-fg`}>{p.upcDescription || "—"}</td>
                     <td className={`${td} w-[15%] font-medium tabular-nums text-fg/85`}>{p.upcCode}</td>

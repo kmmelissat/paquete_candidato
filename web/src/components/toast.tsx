@@ -54,7 +54,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             key={t.id}
             role={t.tone === "error" ? "alert" : "status"}
             data-state={t.closing ? "closed" : "open"}
-            className={`ui-toast pointer-events-auto flex items-start gap-3 rounded-[12px] border bg-surface p-3.5 text-body text-fg shadow-[0_8px_24px_rgba(14,27,46,0.12)] ${t.tone === "error" ? "border-danger" : "border-line"}`}
+            className={`ui-toast pointer-events-auto flex items-start gap-3 rounded-[12px] border bg-surface p-3.5 text-body text-fg shadow-pop ${t.tone === "error" ? "border-danger" : "border-line"}`}
           >
             <span
               aria-hidden="true"

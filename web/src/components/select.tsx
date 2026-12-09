@@ -63,7 +63,7 @@ export function Select({
   const triggerClass =
     variant === "chip"
       ? `group inline-flex h-9 items-center gap-2 rounded-full border bg-surface pl-4 pr-3 text-[13px] font-medium transition-colors duration-150 hover:bg-page focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${value ? "border-brand text-brand-on-subtle" : "border-line text-fg"}`
-      : `group flex h-11 w-full items-center justify-between gap-2 rounded-[12px] border bg-surface px-3 text-left text-[14px] text-fg transition-[border-color,box-shadow] duration-150 focus:outline-none disabled:cursor-not-allowed disabled:bg-subtle disabled:text-fg-muted data-[placeholder]:text-fg-muted ${invalid ? "border-danger focus:border-danger focus:ring-[3px] focus:ring-danger/15" : "border-line hover:border-line-strong focus:border-brand focus:ring-[3px] focus:ring-brand/15 data-[state=open]:border-brand data-[state=open]:ring-[3px] data-[state=open]:ring-brand/15"}`;
+      : `group flex h-11 w-full items-center justify-between gap-2 rounded-[12px] border bg-input px-3 text-left text-[14px] text-fg transition-[border-color,box-shadow] duration-150 focus:outline-none disabled:cursor-not-allowed disabled:bg-subtle disabled:text-fg-muted data-[placeholder]:text-fg-muted ${invalid ? "border-danger focus:border-danger focus:ring-[3px] focus:ring-danger/25" : "border-line hover:border-line-strong focus:border-brand focus:ring-[3px] focus:ring-ring data-[state=open]:border-brand data-[state=open]:ring-[3px] data-[state=open]:ring-ring"}`;
 
   return (
     <RadixSelect.Root
@@ -92,7 +92,7 @@ export function Select({
           position="popper"
           sideOffset={6}
           align={variant === "chip" ? "start" : undefined}
-          className={`ui-popover z-[60] flex max-h-[min(280px,var(--radix-select-content-available-height))] flex-col overflow-hidden rounded-[12px] border border-line bg-surface shadow-[0_8px_24px_rgba(14,27,46,0.10)] ${variant === "chip" ? "min-w-[14rem]" : "w-[var(--radix-select-trigger-width)]"}`}
+          className={`ui-popover z-[60] flex max-h-[min(280px,var(--radix-select-content-available-height))] flex-col overflow-hidden rounded-[12px] border border-line bg-surface shadow-pop ${variant === "chip" ? "min-w-[14rem]" : "w-[var(--radix-select-trigger-width)]"}`}
         >
           {searchable && <SearchBox value={query} onChange={setQuery} />}
           <RadixSelect.Viewport className="overflow-y-auto p-1">

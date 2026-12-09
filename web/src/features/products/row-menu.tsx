@@ -33,7 +33,7 @@ export function RowMenu({ label, canEdit, onView, onEdit, onDelete }: RowMenuPro
           sideOffset={4}
           // Al elegir una acción se abre un diálogo: el foco lo gestiona el diálogo, no el botón de la fila.
           onCloseAutoFocus={(e) => e.preventDefault()}
-          className="ui-popover z-[60] w-44 rounded-[12px] border border-line bg-surface p-1 shadow-[0_8px_24px_rgba(14,27,46,0.10)]"
+          className="ui-popover z-[60] w-44 rounded-[12px] border border-line bg-surface p-1 shadow-pop"
         >
           <Item icon={<EyeIcon className="size-4" />} onSelect={onView}>
             Ver

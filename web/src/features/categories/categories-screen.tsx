@@ -94,7 +94,7 @@ export function CategoriesScreen() {
                 </tr>
               )}
               {filtered.map((row) => (
-                <tr key={row.code} className="border-t border-subtle hover:bg-page">
+                <tr key={row.code} className="border-t border-subtle hover:bg-row-hover">
                   <td className="px-5 py-4 text-[14px] font-semibold text-fg">{row.code}</td>
                   <td className="px-5 py-4">
                     <ul className="flex flex-wrap gap-2">
