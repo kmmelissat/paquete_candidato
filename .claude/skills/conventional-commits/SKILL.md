@@ -11,4 +11,4 @@ description: Convención de commits del repo (Conventional Commits en español, 
 - Ejemplos: `feat(auth): agregar login con JWT HS256`, `fix(front): mostrar error cuando el UpcCode ya existe`.
 - **Sin** líneas `Co-Authored-By` ni "Generated with Claude Code" (regla global del usuario).
 - Solo cuentan los commits hechos antes de las 10:00 p. m. (hora El Salvador) del día de entrega.
-- Hacer commit solo cuando el usuario lo pida o lo haya autorizado para este flujo; `git status` antes de cada commit; no incluir `node_modules`, `dist`, `.next`.
+- **Nunca commitear sin avisar antes al usuario y esperar su OK** (proponer el mensaje); `git status` antes de cada commit; no incluir `node_modules`, `dist`, `.next`.
